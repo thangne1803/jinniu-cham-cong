@@ -9,97 +9,109 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#1b1211;--panel:#2a1c1a;--line:#4a3330;--ink:#f6eee9;--mute:#c4ada6;--red:#d23a22;--ok:#3fa66b;--warn:#e0a526}
+:root{--bg:#1b1211;--panel:#2a1c1a;--deep:#120c0b;--line:#4a3330;--ink:#f6eee9;--mute:#c4ada6;--red:#d23a22;--ok:#3fa66b;--warn:#e0a526;--blue:#5b8fd6}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 button,input,select{font:inherit;color:inherit}
-button{cursor:pointer;border:0;border-radius:14px;background:var(--panel);min-height:48px;padding:10px 16px}
-button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+button{cursor:pointer;border:0;border-radius:14px;background:var(--panel);min-height:44px;padding:8px 14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
 button.pri{background:var(--red);font-weight:600}
 button.ghost{background:transparent;border:1px solid var(--line)}
-input,select{background:#120c0b;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;width:100%}
+button.sm{min-height:38px;padding:6px 12px;font-size:14px;border-radius:10px}
+button.danger{border-color:#8a3a2c;color:#ffb4a6}
+button.danger.arm{background:var(--red);color:#fff;border-color:var(--red)}
+input,select{background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:16px;width:100%}
 .hidden{display:none!important}
-.wrap{max-width:1100px;margin:0 auto;padding:20px max(4vw,16px) 40px}
-h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0;font-weight:800}
-h2{font-size:22px;margin:0 0 12px}
+.wrap{max-width:1180px;margin:0 auto;padding:20px max(4vw,16px) 48px}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.08;margin:0;font-weight:800}
+h2{font-size:20px;margin:0 0 12px}
 .mute{color:var(--mute)}
-.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 .clock{font-size:clamp(44px,8vw,88px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
 .date{color:var(--mute);font-size:18px}
+.bname{font-size:20px;font-weight:600;text-align:right}
 /* kiosk */
-.staff{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
-.staff button{min-height:96px;font-size:20px;font-weight:600;text-align:left;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line)}
-.staff small{font-size:14px;font-weight:400;color:var(--mute)}
-.gear{position:fixed;right:14px;bottom:14px;min-height:44px;font-size:14px;background:transparent;color:var(--mute);border:1px solid var(--line)}
+.staff{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.staff button{min-height:92px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:4px;border:1px solid var(--line);padding:12px 16px}
+.staff .nm{font-size:19px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+.staff .sub{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.tag.full{background:#24406b;color:#cfe0ff}.tag.part{background:#5a4513;color:#ffe2a3}
+.gear{position:fixed;right:14px;bottom:14px;font-size:14px;background:var(--bg);color:var(--mute);border:1px solid var(--line)}
 .sheet{position:fixed;inset:0;background:rgba(10,6,6,.92);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 .pad{background:var(--panel);border-radius:22px;padding:20px;width:min(860px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
 .cam{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:3/4}
 .cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
-.cam .tag{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:8px;font-size:13px}
-.who{font-size:26px;font-weight:800;margin-bottom:4px}
+.cam .lbl{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:8px;font-size:13px}
+.who{font-size:24px;font-weight:800;margin-bottom:4px}
 .dots{display:flex;gap:14px;margin:16px 0}
 .dots i{width:22px;height:22px;border-radius:50%;border:2px solid var(--mute)}
 .dots i.on{background:var(--ink);border-color:var(--ink)}
 .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.keys button{min-height:68px;font-size:28px;font-weight:600;background:#120c0b;border:1px solid var(--line)}
-.msg{min-height:24px;color:var(--warn);font-weight:600}
+.keys button{min-height:66px;font-size:28px;font-weight:600;background:var(--deep);border:1px solid var(--line)}
+.msg{min-height:24px;color:var(--warn);font-weight:600;margin-top:6px}
 .result{text-align:center;padding:36px 24px;border-radius:22px;width:min(560px,100%)}
 .result.in{background:var(--ok)}.result.out{background:var(--red)}.result.err{background:#5a3b12}
 .result .big{font-size:clamp(48px,10vw,96px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-.result .lbl{font-size:24px;font-weight:600;margin-bottom:8px}
+.result .lb{font-size:24px;font-weight:600;margin-bottom:8px}
 /* admin */
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 20px}
+.brsel{display:flex;align-items:center;gap:8px}
+.brsel select{width:auto;min-width:170px;font-weight:600}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 20px}
 .tabs button{background:transparent;border:1px solid var(--line)}
 .tabs button.on{background:var(--ink);color:var(--bg);font-weight:600}
 .card{background:var(--panel);border-radius:18px;padding:18px;margin-bottom:16px}
 .feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
-.pc{background:#120c0b;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.pc{background:var(--deep);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .pc img,.pc .noimg{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#000}
-.pc .noimg{display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:14px}
+.pc .noimg{display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:14px;text-align:center;padding:10px}
 .pc .b{padding:10px 12px}
 .pc .t{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
 .pc.void{opacity:.4}
-.k{display:inline-block;padding:2px 8px;border-radius:6px;font-size:13px;font-weight:600}
-.k.in{background:var(--ok)}.k.out{background:var(--red)}.k.miss{background:var(--warn);color:#000}
+.k{display:inline-block;padding:2px 8px;border-radius:6px;font-size:13px;font-weight:600;white-space:nowrap}
+.k.in{background:var(--ok)}.k.out{background:var(--red)}.k.miss{background:var(--warn);color:#000}.k.man{background:var(--line)}
 table{width:100%;border-collapse:collapse}
-th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
 th{color:var(--mute);font-weight:600;font-size:14px}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tfoot td{font-weight:800;border-bottom:0}
 .scroll{overflow-x:auto}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
 label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
 .login{max-width:380px;margin:12vh auto 0}
 .notice{border:1px dashed var(--line);border-radius:14px;padding:14px;color:var(--mute)}
-@media(max-width:640px){.pad{grid-template-columns:1fr}.cam{aspect-ratio:4/3;max-height:34vh}.keys button{min-height:58px}}
+.ok{color:#8fe0b0}.bad{color:#ffb4a6}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.edit td{background:var(--deep)}
+.big-total{font-size:clamp(28px,4vw,40px);font-weight:800;font-variant-numeric:tabular-nums}
+@media(max-width:640px){.pad{grid-template-columns:1fr}.cam{aspect-ratio:4/3;max-height:34vh}.keys button{min-height:56px}.staff{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 
-<!-- Chưa đăng ký máy -->
 <section id="vSetup" class="wrap hidden">
   <div class="login">
     <h1>Máy này chưa phải máy chấm công</h1>
-    <p class="mute">Quản lý đăng nhập rồi vào mục “Máy chấm công” để đặt máy này làm máy chấm công tại quán.</p>
+    <p class="mute">Quản lý đăng nhập, chọn quán, rồi vào mục “Cài đặt” để đặt máy này làm máy chấm công của quán đó.</p>
     <button class="pri" id="goAdmin1">Đăng nhập quản lý</button>
   </div>
 </section>
 
-<!-- Kiosk -->
 <section id="vKiosk" class="wrap hidden">
   <div class="top">
     <div><div class="clock" id="clock">--:--</div><div class="date" id="today"></div></div>
-    <div class="mute" id="devName"></div>
+    <div><div class="bname" id="kBranch"></div><div class="mute" id="devName" style="text-align:right"></div></div>
   </div>
   <p class="mute" style="margin:0 0 12px">Chạm vào tên của bạn để chấm công</p>
   <div class="staff" id="staff"></div>
-  <p id="kioskEmpty" class="notice hidden">Chưa có nhân viên. Quản lý vào mục “Nhân viên” để thêm.</p>
+  <p id="kioskEmpty" class="notice hidden">Quán này chưa có nhân viên. Quản lý vào mục “Nhân viên” để thêm.</p>
   <button class="gear" id="goAdmin2">Quản lý</button>
 </section>
 
 <div class="sheet hidden" id="pinSheet">
   <div class="pad">
-    <div class="cam"><video id="video" playsinline muted autoplay></video><span class="tag" id="camTag">Đang mở camera…</span></div>
+    <div class="cam"><video id="video" playsinline muted autoplay></video><span class="lbl" id="camTag">Đang mở camera…</span></div>
     <div>
       <div class="who" id="pinName"></div>
       <div class="mute">Nhập mã PIN 4 số</div>
@@ -111,24 +123,30 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
 </div>
 <div class="sheet hidden" id="resSheet"><div class="result" id="result"></div></div>
 
-<!-- Quản lý -->
 <section id="vLogin" class="wrap hidden">
   <div class="login">
     <h1>Quản lý</h1>
     <p class="mute">Nhập PIN quản lý 6 số.</p>
     <input id="mpin" inputmode="numeric" maxlength="6" autocomplete="off" type="password" placeholder="••••••">
     <div class="msg" id="loginMsg"></div>
-    <div class="row"><button class="pri" id="loginBtn">Vào</button><button class="ghost" id="backKiosk1">Về màn chấm công</button></div>
+    <div class="row" style="margin-top:8px"><button class="pri" id="loginBtn">Vào</button><button class="ghost" id="backKiosk1">Về màn chấm công</button></div>
   </div>
 </section>
 
 <section id="vAdmin" class="wrap hidden">
-  <div class="top"><h1>Chấm công · Quán 1</h1><div class="row"><button class="ghost" id="backKiosk2">Về màn chấm công</button><button class="ghost" id="logout">Thoát</button></div></div>
+  <div class="top">
+    <div>
+      <div class="brsel"><label for="brSel" style="margin:0">Quán</label><select id="brSel"></select></div>
+      <h1 style="margin-top:10px" id="adTitle">Chấm công</h1>
+    </div>
+    <div class="row"><button class="ghost" id="backKiosk2">Về màn chấm công</button><button class="ghost" id="logout">Thoát</button></div>
+  </div>
   <div class="tabs" id="tabs">
     <button data-t="tFeed" class="on">Hôm nay</button>
     <button data-t="tReport">Bảng giờ</button>
+    <button data-t="tPay">Bảng lương</button>
     <button data-t="tStaff">Nhân viên</button>
-    <button data-t="tDevice">Máy chấm công</button>
+    <button data-t="tSet">Cài đặt</button>
   </div>
 
   <div id="tFeed">
@@ -137,22 +155,41 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
   </div>
 
   <div id="tReport" class="hidden">
-    <div class="grid2 card">
+    <div class="grid card">
       <div><label for="rFrom">Từ ngày</label><input type="date" id="rFrom"></div>
       <div><label for="rTo">Đến ngày</label><input type="date" id="rTo"></div>
       <button id="rRun" class="pri">Xem</button>
       <button id="rCsv">Tải file CSV</button>
     </div>
+    <div class="msg" id="rMsg"></div>
     <div class="card"><h2>Tổng theo nhân viên</h2><div class="scroll"><table id="rSum"></table></div></div>
-    <div class="card"><h2>Chi tiết từng ca</h2><div class="scroll"><table id="rDetail"></table></div></div>
+    <div class="card"><h2>Chi tiết từng ca</h2><p class="mute" style="margin-top:-6px">Ca nào nhân viên về sớm hoặc quên ra ca, bấm “Nhập giờ ra” để quản lý ghi giờ ra.</p><div class="scroll"><table id="rDetail"></table></div></div>
+  </div>
+
+  <div id="tPay" class="hidden">
+    <div class="grid card">
+      <div><label for="pMonth">Tháng</label><input type="month" id="pMonth"></div>
+      <div><label for="pStd">Công chuẩn full time</label><input id="pStd" inputmode="numeric" maxlength="2"></div>
+      <button id="pRun" class="pri">Tính lương</button>
+      <button id="pCsv">Tải file CSV</button>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:flex-end">
+        <div><div class="mute">Tổng quỹ lương</div><div class="big-total" id="pTotal">—</div></div>
+        <div class="mute" id="pNote" style="max-width:520px"></div>
+      </div>
+    </div>
+    <div class="card"><div class="scroll"><table id="pTable"></table></div></div>
   </div>
 
   <div id="tStaff" class="hidden">
     <div class="card">
       <h2>Thêm nhân viên</h2>
-      <div class="grid2">
+      <div class="grid">
         <div><label for="sName">Họ tên</label><input id="sName" maxlength="80"></div>
         <div><label for="sRole">Vị trí</label><input id="sRole" maxlength="40" placeholder="Phục vụ, bếp, thu ngân…"></div>
+        <div><label for="sType">Loại</label><select id="sType"><option value="full">Full time</option><option value="part">Part time</option></select></div>
+        <div><label for="sMoney" id="sMoneyLbl">Lương tháng (đ)</label><input id="sMoney" inputmode="numeric" placeholder="8,000,000"></div>
         <div><label for="sPin">PIN 4 số</label><input id="sPin" inputmode="numeric" maxlength="4"></div>
         <button class="pri" id="sAdd">Thêm</button>
       </div>
@@ -161,17 +198,23 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
     <div class="card"><div class="scroll"><table id="sList"></table></div></div>
   </div>
 
-  <div id="tDevice" class="hidden">
+  <div id="tSet" class="hidden">
     <div class="card">
       <h2>Đặt máy này làm máy chấm công</h2>
-      <p class="mute">Làm một lần trên máy tính bảng đặt ở quán. Chỉ máy đã đăng ký mới chấm công được, nên nhân viên không chấm từ nhà được.</p>
-      <div class="grid2"><div><label for="dName">Tên máy</label><input id="dName" value="Máy tính bảng cửa sau"></div><button class="pri" id="dReg">Đặt máy này</button></div>
+      <p class="mute">Máy sẽ chấm công cho <b id="devBranch"></b>. Làm một lần trên máy tính bảng ở quán; chỉ máy đã đăng ký mới chấm công được.</p>
+      <div class="grid"><div><label for="dName">Tên máy</label><input id="dName" value="Máy tính bảng cửa sau"></div><button class="pri" id="dReg">Đặt máy này</button></div>
       <div class="msg" id="dMsg"></div>
     </div>
-    <div class="card"><h2>Các máy đã đăng ký</h2><div class="scroll"><table id="dList"></table></div></div>
+    <div class="card"><h2>Máy chấm công của quán</h2><div class="scroll"><table id="dList"></table></div></div>
+    <div class="card">
+      <h2>Các quán</h2>
+      <div class="scroll"><table id="bList"></table></div>
+      <div class="grid" style="margin-top:14px"><div><label for="bName">Tên quán mới</label><input id="bName" maxlength="60" placeholder="Quán 2 · Dĩ An"></div><button class="pri" id="bAdd">Thêm quán</button></div>
+      <div class="msg" id="bMsg"></div>
+    </div>
     <div class="card">
       <h2>Đổi PIN quản lý</h2>
-      <div class="grid2"><div><label for="newPin">PIN mới 6 số</label><input id="newPin" inputmode="numeric" maxlength="6" type="password"></div><button id="pinChange">Đổi PIN</button></div>
+      <div class="grid"><div><label for="newPin">PIN mới 6 số</label><input id="newPin" inputmode="numeric" maxlength="6" type="password"></div><button id="pinChange">Đổi PIN</button></div>
       <div class="msg" id="pMsg"></div>
     </div>
   </div>
@@ -191,19 +234,26 @@ const dmy = (s) => { const [y, m, d] = s.split("-"); return `${d}/${m}/${y}`; };
 const WD = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
 const dur = (min) => min == null ? "" : `${Math.floor(min / 60)} giờ ${String(min % 60).padStart(2, "0")} phút`;
 const hrs = (min) => (min / 60).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const vnd = (n) => n == null ? "" : Math.round(n).toLocaleString("en-US");
+const parseMoney = (s) => { const t = String(s ?? "").replace(/[^\d]/g, ""); return t === "" ? null : Number(t); };
+const TYPE = { full: "Full time", part: "Part time" };
+const typeTag = (t) => `<span class="tag ${t === "part" ? "part" : "full"}">${TYPE[t] || ""}</span>`;
+const localInputNow = () => { const d = new Date(); const p = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(d); const g = (t) => p.find((x) => x.type === t).value; return `${g("year")}-${g("month")}-${g("day")}T${g("hour") === "24" ? "00" : g("hour")}:${g("minute")}`; };
 
 async function call(action, body = {}) {
-  const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, ...body }) });
   let j = {};
-  try { j = await r.json(); } catch {}
-  if (!r.ok && !j.error) j = { ok: false, error: "network" };
+  try {
+    const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, ...body }) });
+    try { j = await r.json(); } catch {}
+    if (!r.ok && !j.error) j = { ok: false, error: "network" };
+  } catch { j = { ok: false, error: "network" }; }
   return j;
 }
 
 const views = ["vSetup", "vKiosk", "vLogin", "vAdmin"];
 function show(v) { views.forEach((x) => $(x).classList.toggle("hidden", x !== v)); }
 
-/* ---------------- KIOSK ---------------- */
+/* ================= KIOSK ================= */
 let token = store.get("jn_kiosk_token");
 let stream = null, current = null, pin = "", busy = false, resTimer = null;
 
@@ -219,18 +269,11 @@ async function startCam() {
   if (stream) return true;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
-    $("video").srcObject = stream;
-    $("camTag").textContent = "Nhìn vào camera";
-    return true;
-  } catch (e) {
-    $("camTag").textContent = "Không mở được camera";
-    return false;
-  }
+    $("video").srcObject = stream; $("camTag").textContent = "Nhìn vào camera"; return true;
+  } catch { $("camTag").textContent = "Không mở được camera"; return false; }
 }
-
 function snap() {
-  const v = $("video");
-  if (!v.videoWidth) return null;
+  const v = $("video"); if (!v.videoWidth) return null;
   const w = 480, h = Math.round(v.videoHeight * (w / v.videoWidth));
   const c = document.createElement("canvas"); c.width = w; c.height = h;
   const g = c.getContext("2d"); g.translate(w, 0); g.scale(-1, 1); g.drawImage(v, 0, 0, w, h);
@@ -243,9 +286,11 @@ async function loadKiosk() {
   const j = await call("kiosk.staff", { token });
   if (j.error === "device") { store.del("jn_kiosk_token"); token = null; show("vSetup"); return; }
   if (!j.ok) { $("staff").innerHTML = `<p class="notice">Mất kết nối. Kiểm tra WiFi rồi tải lại trang.</p>`; return; }
-  $("devName").textContent = j.device;
+  $("kBranch").textContent = j.branch; $("devName").textContent = j.device;
   $("kioskEmpty").classList.toggle("hidden", j.staff.length > 0);
-  $("staff").innerHTML = j.staff.map((s) => `<button data-id="${esc(s.id)}" data-name="${esc(s.full_name)}">${esc(s.full_name)}<small>${esc(s.role || "")}</small></button>`).join("");
+  $("staff").innerHTML = j.staff.map((s) => `<button data-id="${esc(s.id)}" data-name="${esc(s.full_name)}" title="${esc(s.full_name)}">
+    <span class="nm">${esc(s.full_name)}</span>
+    <span class="sub">${s.role ? `<span>${esc(s.role)}</span><span>·</span>` : ""}${typeTag(s.employment_type)}</span></button>`).join("");
   startCam();
 }
 
@@ -253,8 +298,7 @@ $("staff").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   current = { id: b.dataset.id, name: b.dataset.name }; pin = ""; renderDots();
   $("pinName").textContent = current.name; $("pinMsg").textContent = "";
-  $("pinSheet").classList.remove("hidden");
-  startCam();
+  $("pinSheet").classList.remove("hidden"); startCam();
 });
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Huỷ", "0", "⌫"];
@@ -285,13 +329,19 @@ async function submitPunch() {
   const photo = snap();
   if (!photo) { $("pinMsg").textContent = ERR.photo; pin = ""; renderDots(); return; }
   busy = true; $("pinMsg").textContent = "Đang chấm…";
-  let j;
-  try { j = await call("kiosk.punch", { token, employee_id: current.id, pin, photo }); } catch { j = { ok: false, error: "network" }; }
+  const j = await call("kiosk.punch", { token, employee_id: current.id, pin, photo });
   busy = false;
   if (j.ok) {
     closePin();
     showResult(j.kind, `${j.kind === "in" ? "Vào ca" : "Ra ca"} · ${esc(j.name)}`, hm(j.at),
       j.kind === "out" && j.minutes != null ? `Ca này: ${dur(j.minutes)}` : "Chúc làm việc vui vẻ");
+    return;
+  }
+  if (j.error === "too_early") {
+    closePin();
+    const rm = j.remaining, left = rm < 60 ? `${rm} phút` : `${Math.floor(rm / 60)} giờ${rm % 60 ? ` ${rm % 60} phút` : ""}`;
+    showResult("err", `${esc(j.name)} · chưa ra ca được`, `còn ${left}`,
+      `${TYPE[j.type]} phải làm đủ ${j.min_hours} tiếng (vào lúc ${hm(j.since)}). Về sớm thì báo quản lý ghi giờ ra.`, 7000);
     return;
   }
   if (j.error === "duplicate") {
@@ -304,25 +354,26 @@ async function submitPunch() {
   $("pinMsg").textContent = ERR[j.error] || "Có lỗi, thử lại";
 }
 
-function showResult(kind, lbl, big, sub) {
+function showResult(kind, lb, big, sub, ms = 4000) {
   $("result").className = `result ${kind}`;
-  $("result").innerHTML = `<div class="lbl">${lbl}</div><div class="big">${esc(big)}</div><div style="margin-top:10px;font-size:18px">${esc(sub)}</div>`;
+  $("result").innerHTML = `<div class="lb">${lb}</div><div class="big">${esc(big)}</div><div style="margin-top:12px;font-size:18px">${esc(sub)}</div>`;
   $("resSheet").classList.remove("hidden");
-  clearTimeout(resTimer); resTimer = setTimeout(() => $("resSheet").classList.add("hidden"), 4000);
+  clearTimeout(resTimer); resTimer = setTimeout(() => $("resSheet").classList.add("hidden"), ms);
 }
 $("resSheet").addEventListener("click", () => $("resSheet").classList.add("hidden"));
 
-/* ---------------- QUẢN LÝ ---------------- */
-let mpin = null, idleTimer = null;
+/* ================= QUẢN LÝ ================= */
+let mpin = null, idleTimer = null, branches = [], branchId = Number(store.get("jn_admin_branch")) || null, curTab = "tFeed";
 function touchIdle() { clearTimeout(idleTimer); idleTimer = setTimeout(logout, 10 * 60 * 1000); }
-function logout() { mpin = null; $("mpin").value = ""; location.hash = ""; route(); }
+function logout() { mpin = null; $("mpin").value = ""; if (location.hash) location.hash = ""; else route(); }
 ["click", "keydown"].forEach((ev) => document.addEventListener(ev, () => { if (mpin) touchIdle(); }));
 
 async function admin(action, body = {}) {
-  const j = await call(action, { mpin, ...body });
-  if (j.error === "bad" || j.error === "locked") { logout(); }
+  const j = await call(action, { mpin, branch_id: branchId, ...body });
+  if (j.error === "bad" || j.error === "locked") logout();
   return j;
 }
+const errText = (j, fallback) => j.message || fallback;
 
 $("goAdmin1").onclick = $("goAdmin2").onclick = () => { location.hash = "quan-ly"; };
 $("backKiosk1").onclick = $("backKiosk2").onclick = () => { mpin = null; location.hash = ""; };
@@ -332,34 +383,52 @@ $("loginBtn").onclick = async () => {
   const p = $("mpin").value.trim();
   $("loginMsg").textContent = "Đang kiểm tra…";
   const j = await call("admin.login", { mpin: p });
-  if (j.ok) { mpin = p; $("loginMsg").textContent = ""; touchIdle(); show("vAdmin"); openTab("tFeed"); return; }
-  $("loginMsg").textContent = j.error === "locked" ? "Sai quá 5 lần. Đợi 15 phút." : j.error === "bad" ? "Sai PIN." : "Không kết nối được máy chủ.";
+  if (!j.ok) { $("loginMsg").textContent = j.error === "locked" ? "Sai quá 5 lần. Đợi 15 phút." : j.error === "bad" ? "Sai PIN." : "Không kết nối được máy chủ."; return; }
+  mpin = p; $("loginMsg").textContent = ""; touchIdle();
+  await loadBranches();
+  show("vAdmin"); openTab("tFeed");
 };
 $("mpin").addEventListener("keydown", (e) => { if (e.key === "Enter") $("loginBtn").click(); });
 
+async function loadBranches() {
+  const j = await admin("admin.branches"); if (!j.ok) return;
+  branches = j.branches;
+  if (!branches.some((b) => b.id === branchId)) branchId = branches[0]?.id ?? null;
+  store.set("jn_admin_branch", String(branchId));
+  $("brSel").innerHTML = branches.map((b) => `<option value="${b.id}" ${b.id === branchId ? "selected" : ""}>${esc(b.name)}</option>`).join("");
+  syncBranchName();
+}
+function syncBranchName() {
+  const b = branches.find((x) => x.id === branchId);
+  $("adTitle").textContent = b ? b.name : "Chấm công";
+  $("devBranch").textContent = b ? b.name : "";
+}
+$("brSel").onchange = () => { branchId = Number($("brSel").value); store.set("jn_admin_branch", String(branchId)); syncBranchName(); openTab(curTab); };
+
 function openTab(t) {
+  curTab = t;
   [...$("tabs").children].forEach((b) => b.classList.toggle("on", b.dataset.t === t));
-  ["tFeed", "tReport", "tStaff", "tDevice"].forEach((x) => $(x).classList.toggle("hidden", x !== t));
-  ({ tFeed: loadFeed, tReport: loadReport, tStaff: loadStaff, tDevice: loadDevices })[t]();
+  ["tFeed", "tReport", "tPay", "tStaff", "tSet"].forEach((x) => $(x).classList.toggle("hidden", x !== t));
+  ({ tFeed: loadFeed, tReport: loadReport, tPay: loadPay, tStaff: loadStaff, tSet: loadSettings })[t]();
 }
 $("tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) openTab(b.dataset.t); });
 
-/* Hôm nay */
+/* ---- Hôm nay ---- */
 $("feedDate").value = ymd(new Date());
 $("feedReload").onclick = () => loadFeed();
 $("feedDate").onchange = () => loadFeed();
 async function loadFeed() {
-  $("feed").innerHTML = `<p class="mute">Đang tải…</p>`;
+  $("feed").innerHTML = `<p class="mute">Đang tải…</p>`; $("feedSum").textContent = "";
   const j = await admin("admin.feed", { date: $("feedDate").value });
-  if (!j.ok) return;
+  if (!j.ok) { $("feed").innerHTML = `<p class="notice">${esc(errText(j, "Không tải được."))}</p>`; return; }
   const live = j.punches.filter((p) => !p.voided);
   $("feedSum").textContent = `${live.filter((p) => p.kind === "in").length} lượt vào · ${live.filter((p) => p.kind === "out").length} lượt ra`;
   $("feed").innerHTML = j.punches.length ? j.punches.map((p) => `
     <div class="pc ${p.voided ? "void" : ""}">
-      ${p.photo ? `<img src="${esc(p.photo)}" alt="Ảnh ${esc(p.name)} lúc ${hm(p.at)}" loading="lazy">` : `<div class="noimg">Không có ảnh</div>`}
+      ${p.photo ? `<img src="${esc(p.photo)}" alt="Ảnh ${esc(p.name)} lúc ${hm(p.at)}" loading="lazy">` : `<div class="noimg">${p.manual ? "Quản lý nhập giờ ra" : "Không có ảnh"}</div>`}
       <div class="b"><div class="row" style="justify-content:space-between"><span class="t">${hm(p.at)}</span><span class="k ${p.kind}">${p.kind === "in" ? "Vào" : "Ra"}</span></div>
       <div>${esc(p.name)}</div>
-      <button class="ghost" style="margin-top:8px;min-height:40px;width:100%" data-void="${p.id}" data-v="${p.voided ? 0 : 1}">${p.voided ? "Khôi phục" : "Huỷ lượt này"}</button></div>
+      <button class="ghost sm" style="margin-top:8px;width:100%" data-void="${p.id}" data-v="${p.voided ? 0 : 1}">${p.voided ? "Khôi phục" : "Huỷ lượt này"}</button></div>
     </div>`).join("") : `<p class="notice">Chưa có lượt chấm nào trong ngày.</p>`;
 }
 $("feed").addEventListener("click", async (e) => {
@@ -368,81 +437,179 @@ $("feed").addEventListener("click", async (e) => {
   loadFeed();
 });
 
-/* Bảng giờ */
-(function initRange() {
-  const t = ymd(new Date()); $("rFrom").value = t.slice(0, 8) + "01"; $("rTo").value = t;
-})();
+/* ---- Bảng giờ ---- */
+(() => { const t = ymd(new Date()); $("rFrom").value = t.slice(0, 8) + "01"; $("rTo").value = t; $("pMonth").value = t.slice(0, 7); })();
 let lastShifts = [];
 $("rRun").onclick = () => loadReport();
 async function loadReport() {
-  $("rSum").innerHTML = `<tr><td class="mute">Đang tải…</td></tr>`; $("rDetail").innerHTML = "";
+  $("rSum").innerHTML = `<tr><td class="mute">Đang tải…</td></tr>`; $("rDetail").innerHTML = ""; $("rMsg").textContent = "";
   const j = await admin("admin.report", { from: $("rFrom").value, to: $("rTo").value });
-  if (!j.ok) { $("rSum").innerHTML = `<tr><td class="mute">Không tải được.</td></tr>`; return; }
+  if (!j.ok) { $("rSum").innerHTML = `<tr><td class="mute">${esc(errText(j, "Không tải được."))}</td></tr>`; return; }
   lastShifts = j.shifts;
   const by = {};
   for (const s of j.shifts) {
-    const o = by[s.employee_id] ||= { name: s.full_name, shifts: 0, min: 0, miss: 0, days: new Set() };
-    o.shifts++; o.days.add(s.work_date);
-    if (s.minutes == null) o.miss++; else o.min += s.minutes;
+    const o = by[s.employee_id] ||= { name: s.full_name, type: s.employment_type, shifts: 0, min: 0, miss: 0, days: new Set() };
+    if (s.minutes == null) o.miss++; else { o.shifts++; o.min += s.minutes; o.days.add(s.work_date); }
   }
   const rows = Object.values(by).sort((a, b) => b.min - a.min);
-  $("rSum").innerHTML = `<thead><tr><th>Nhân viên</th><th class="n">Ngày công</th><th class="n">Số ca</th><th class="n">Tổng giờ</th><th class="n">Quên ra ca</th></tr></thead><tbody>` +
-    (rows.length ? rows.map((r) => `<tr><td>${esc(r.name)}</td><td class="n">${r.days.size}</td><td class="n">${r.shifts}</td><td class="n">${hrs(r.min)}</td><td class="n">${r.miss ? `<span class="k miss">${r.miss}</span>` : "0"}</td></tr>`).join("")
-      : `<tr><td colspan="5" class="mute">Không có ca nào trong khoảng này.</td></tr>`) + `</tbody>`;
+  $("rSum").innerHTML = `<thead><tr><th>Nhân viên</th><th>Loại</th><th class="n">Ngày công</th><th class="n">Số ca</th><th class="n">Tổng giờ</th><th class="n">Ca chưa ra</th></tr></thead><tbody>` +
+    (rows.length ? rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${typeTag(r.type)}</td><td class="n">${r.days.size}</td><td class="n">${r.shifts}</td><td class="n">${hrs(r.min)}</td><td class="n">${r.miss ? `<span class="k miss">${r.miss}</span>` : "0"}</td></tr>`).join("")
+      : `<tr><td colspan="6" class="mute">Không có ca nào trong khoảng này.</td></tr>`) + `</tbody>`;
   $("rDetail").innerHTML = `<thead><tr><th>Ngày</th><th>Nhân viên</th><th class="n">Vào</th><th class="n">Ra</th><th class="n">Giờ</th></tr></thead><tbody>` +
-    j.shifts.map((s) => `<tr><td>${dmy(s.work_date)}</td><td>${esc(s.full_name)}</td><td class="n">${hm(s.in_at)}</td><td class="n">${s.out_at ? hm(s.out_at) : `<span class="k miss">Chưa ra</span>`}</td><td class="n">${s.minutes != null ? hrs(s.minutes) : ""}</td></tr>`).join("") + `</tbody>`;
+    j.shifts.map((s) => `<tr><td>${dmy(s.work_date)}</td><td>${esc(s.full_name)}</td><td class="n">${hm(s.in_at)}</td>
+      <td class="n">${s.out_at ? `${hm(s.out_at)}${s.out_manual ? ` <span class="k man">nhập tay</span>` : ""}` : `<button class="ghost sm" data-out="${s.in_punch}">Nhập giờ ra</button>`}</td>
+      <td class="n">${s.minutes != null ? hrs(s.minutes) : ""}</td></tr>`).join("") + `</tbody>`;
 }
+$("rDetail").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-out]");
+  if (b) {
+    const td = b.closest("td");
+    td.innerHTML = `<div class="row" style="justify-content:flex-end;flex-wrap:nowrap"><input type="datetime-local" style="width:auto" value="${localInputNow()}"><button class="pri sm" data-save="${b.dataset.out}">Lưu</button></div>`;
+    return;
+  }
+  const s = e.target.closest("[data-save]");
+  if (s) {
+    const v = s.parentElement.querySelector("input").value; if (!v) return;
+    const j = await admin("admin.manualOut", { in_punch: Number(s.dataset.save), at: `${v}:00+07:00` });
+    if (!j.ok) { $("rMsg").textContent = errText(j, "Không lưu được."); return; }
+    loadReport();
+  }
+});
 $("rCsv").onclick = () => {
   if (!lastShifts.length) return;
   const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const lines = [["Ngay", "Nhan vien", "Gio vao", "Gio ra", "So phut", "So gio"].join(",")].concat(
-    lastShifts.map((s) => [s.work_date, q(s.full_name), hm(s.in_at), s.out_at ? hm(s.out_at) : "", s.minutes ?? "", s.minutes != null ? (s.minutes / 60).toFixed(2) : ""].join(",")));
+  const lines = [["Ngay", "Nhan vien", "Loai", "Gio vao", "Gio ra", "Nhap tay", "So phut", "So gio"].join(",")].concat(
+    lastShifts.map((s) => [s.work_date, q(s.full_name), TYPE[s.employment_type], hm(s.in_at), s.out_at ? hm(s.out_at) : "", s.out_manual ? "x" : "", s.minutes ?? "", s.minutes != null ? (s.minutes / 60).toFixed(2) : ""].join(",")));
+  download(lines, `cham-cong_${branchSlug()}_${$("rFrom").value}_${$("rTo").value}.csv`);
+};
+function branchSlug() { return String(branchId); }
+function download(lines, name) {
   const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-  a.download = `cham-cong_${$("rFrom").value}_${$("rTo").value}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ---- Bảng lương ---- */
+let lastPay = null;
+$("pRun").onclick = () => loadPay(true);
+$("pMonth").onchange = () => { $("pStd").value = ""; loadPay(); };
+async function loadPay(useStd) {
+  $("pTable").innerHTML = `<tr><td class="mute">Đang tính…</td></tr>`;
+  const j = await admin("admin.payroll", { month: $("pMonth").value, std_days: useStd ? Number($("pStd").value) || null : null });
+  if (!j.ok) { $("pTable").innerHTML = `<tr><td class="mute">${esc(errText(j, "Không tính được."))}</td></tr>`; return; }
+  lastPay = j;
+  $("pStd").value = j.std_days;
+  $("pTotal").textContent = `${vnd(j.total)} đ`;
+  $("pNote").textContent = `Full time: lương tháng × ngày công ÷ ${j.std_days} công chuẩn (tháng có ${j.days_in_month} ngày, nghỉ 1 ngày/tuần). Part time: lương giờ × số giờ. Chỉ tính ca đã ra; chưa trừ BHXH, chưa có thưởng/phụ cấp.`;
+  const missing = j.rows.filter((r) => r.pay == null).length;
+  $("pTable").innerHTML = `<thead><tr><th>Nhân viên</th><th>Loại</th><th class="n">Mức lương</th><th class="n">Đã làm</th><th class="n">Ca chưa ra</th><th class="n">Thành tiền (đ)</th></tr></thead><tbody>` +
+    (j.rows.length ? j.rows.map((r) => `<tr>
+      <td>${esc(r.name)}${r.left ? ` <span class="mute">(đã xoá)</span>` : ""}</td><td>${typeTag(r.type)}</td>
+      <td class="n">${r.type === "full" ? (r.monthly_salary != null ? `${vnd(r.monthly_salary)}/tháng` : `<span class="bad">chưa đặt</span>`) : (r.hourly_rate != null ? `${vnd(r.hourly_rate)}/giờ` : `<span class="bad">chưa đặt</span>`)}</td>
+      <td class="n">${r.type === "full" ? `${r.days}/${j.std_days} công` : `${hrs(r.minutes)} giờ`}</td>
+      <td class="n">${r.open ? `<span class="k miss">${r.open}</span>` : "0"}</td>
+      <td class="n">${r.pay != null ? vnd(r.pay) : "—"}</td></tr>`).join("")
+      : `<tr><td colspan="6" class="mute">Chưa có nhân viên.</td></tr>`) + `</tbody>` +
+    `<tfoot><tr><td colspan="5">Tổng${missing ? ` <span class="mute" style="font-weight:400">(${missing} người chưa đặt mức lương)</span>` : ""}</td><td class="n">${vnd(j.total)}</td></tr></tfoot>`;
+}
+$("pCsv").onclick = () => {
+  if (!lastPay) return;
+  const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = [["Thang", "Nhan vien", "Loai", "Luong thang", "Luong gio", "Ngay cong", "Cong chuan", "So gio", "Ca chua ra", "Thanh tien"].join(",")].concat(
+    lastPay.rows.map((r) => [lastPay.month, q(r.name), TYPE[r.type], r.monthly_salary ?? "", r.hourly_rate ?? "", r.days, r.type === "full" ? lastPay.std_days : "", (r.minutes / 60).toFixed(2), r.open, r.pay ?? ""].join(",")));
+  download(lines, `bang-luong_${branchSlug()}_${lastPay.month}.csv`);
 };
 
-/* Nhân viên */
+/* ---- Nhân viên ---- */
+function moneyLabel(type) { return type === "part" ? "Lương giờ (đ)" : "Lương tháng (đ)"; }
+$("sType").onchange = () => { $("sMoneyLbl").textContent = moneyLabel($("sType").value); $("sMoney").placeholder = $("sType").value === "part" ? "25,000" : "8,000,000"; };
+document.addEventListener("focusout", (e) => { const t = e.target; if (t.matches && t.matches("[data-money], #sMoney")) { const n = parseMoney(t.value); t.value = n == null ? "" : vnd(n); } });
+
+let staffCache = [];
 async function loadStaff() {
-  const j = await admin("admin.employees"); if (!j.ok) return;
-  $("sList").innerHTML = `<thead><tr><th>Họ tên</th><th>Vị trí</th><th>Trạng thái</th><th></th></tr></thead><tbody>` +
-    (j.employees.length ? j.employees.map((e) => `<tr><td>${esc(e.full_name)}</td><td>${esc(e.role || "")}</td><td>${e.active ? "Đang làm" : `<span class="mute">Đã nghỉ</span>`}</td>
-      <td><div class="row"><button class="ghost" data-act="${e.active ? 0 : 1}" data-id="${esc(e.id)}">${e.active ? "Cho nghỉ" : "Đi làm lại"}</button>
-      <button class="ghost" data-reset="${esc(e.id)}" data-name="${esc(e.full_name)}">Đặt lại PIN</button></div></td></tr>`).join("")
-      : `<tr><td colspan="4" class="mute">Chưa có nhân viên.</td></tr>`) + `</tbody>`;
+  const j = await admin("admin.employees");
+  if (!j.ok) { $("sList").innerHTML = `<tr><td class="mute">${esc(errText(j, "Không tải được."))}</td></tr>`; return; }
+  staffCache = j.employees; renderStaff();
+}
+function renderStaff() {
+  $("sList").innerHTML = `<thead><tr><th>Họ tên</th><th>Vị trí</th><th>Loại</th><th class="n">Mức lương (đ)</th><th>Trạng thái</th><th></th></tr></thead><tbody>` +
+    (staffCache.length ? staffCache.map((e) => `<tr data-row="${esc(e.id)}"><td>${esc(e.full_name)}</td><td>${esc(e.role || "")}</td><td>${typeTag(e.employment_type)}</td>
+      <td class="n">${e.employment_type === "full" ? (e.monthly_salary != null ? `${vnd(e.monthly_salary)}/tháng` : `<span class="bad">chưa đặt</span>`) : (e.hourly_rate != null ? `${vnd(e.hourly_rate)}/giờ` : `<span class="bad">chưa đặt</span>`)}</td>
+      <td>${e.active ? "Đang làm" : `<span class="mute">Tạm nghỉ</span>`}</td>
+      <td><div class="acts"><button class="ghost sm" data-edit="${esc(e.id)}">Sửa</button>
+      <button class="ghost sm" data-act="${e.active ? 0 : 1}" data-id="${esc(e.id)}">${e.active ? "Tạm nghỉ" : "Đi làm lại"}</button>
+      <button class="ghost sm" data-reset="${esc(e.id)}">Đặt lại PIN</button>
+      <button class="ghost sm danger" data-del="${esc(e.id)}">Xoá</button></div></td></tr>`).join("")
+      : `<tr><td colspan="6" class="mute">Quán này chưa có nhân viên.</td></tr>`) + `</tbody>`;
 }
 $("sAdd").onclick = async () => {
-  const name = $("sName").value.trim(), role = $("sRole").value.trim(), p = $("sPin").value.trim();
+  const name = $("sName").value.trim(), role = $("sRole").value.trim(), p = $("sPin").value.trim(), type = $("sType").value, m = parseMoney($("sMoney").value);
   if (name.length < 2) return ($("sMsg").textContent = "Nhập họ tên.");
   if (!/^\d{4}$/.test(p)) return ($("sMsg").textContent = "PIN phải đủ 4 chữ số.");
-  const j = await admin("admin.addEmployee", { name, role, pin: p });
-  if (!j.ok) return ($("sMsg").textContent = j.message || "Không thêm được.");
-  $("sMsg").textContent = `Đã thêm ${name}.`; $("sName").value = $("sRole").value = $("sPin").value = ""; loadStaff();
+  const j = await admin("admin.addEmployee", { name, role, pin: p, type, salary: type === "full" ? m : null, rate: type === "part" ? m : null });
+  if (!j.ok) return ($("sMsg").textContent = errText(j, "Không thêm được."));
+  $("sMsg").textContent = `Đã thêm ${name}.`; ["sName", "sRole", "sPin", "sMoney"].forEach((x) => ($(x).value = "")); loadStaff();
 };
-let resetId = null;
+let armTimer = null;
 $("sList").addEventListener("click", async (e) => {
+  const ed = e.target.closest("[data-edit]");
+  if (ed) {
+    const emp = staffCache.find((x) => x.id === ed.dataset.edit); if (!emp) return;
+    const tr = ed.closest("tr"); tr.classList.add("edit");
+    tr.innerHTML = `<td><input data-f="name" value="${esc(emp.full_name)}" maxlength="80"></td><td><input data-f="role" value="${esc(emp.role || "")}" maxlength="40"></td>
+      <td><select data-f="type"><option value="full" ${emp.employment_type === "full" ? "selected" : ""}>Full time</option><option value="part" ${emp.employment_type === "part" ? "selected" : ""}>Part time</option></select></td>
+      <td><input data-f="money" data-money inputmode="numeric" placeholder="${emp.employment_type === "part" ? "Lương giờ" : "Lương tháng"}" value="${vnd(emp.employment_type === "part" ? emp.hourly_rate : emp.monthly_salary)}"></td>
+      <td colspan="2"><div class="acts"><button class="pri sm" data-save-emp="${esc(emp.id)}">Lưu</button><button class="ghost sm" data-cancel>Huỷ</button></div></td>`;
+    tr.querySelector('[data-f="type"]').onchange = (ev) => { tr.querySelector('[data-f="money"]').placeholder = ev.target.value === "part" ? "Lương giờ" : "Lương tháng"; };
+    return;
+  }
+  if (e.target.closest("[data-cancel]")) return renderStaff();
+  const sv = e.target.closest("[data-save-emp]");
+  if (sv) {
+    const tr = sv.closest("tr"), f = (k) => tr.querySelector(`[data-f="${k}"]`).value;
+    const type = f("type"), m = parseMoney(f("money"));
+    const j = await admin("admin.updateEmployee", { id: sv.dataset.saveEmp, name: f("name").trim(), role: f("role").trim(), type, salary: type === "full" ? m : null, rate: type === "part" ? m : null });
+    $("sMsg").textContent = j.ok ? "Đã lưu." : errText(j, "Không lưu được."); if (j.ok) loadStaff();
+    return;
+  }
   const a = e.target.closest("[data-act]");
   if (a) { await admin("admin.setActive", { id: a.dataset.id, active: a.dataset.act === "1" }); return loadStaff(); }
   const r = e.target.closest("[data-reset]");
   if (r) {
-    const row = r.closest("td");
-    row.innerHTML = `<div class="row"><input inputmode="numeric" maxlength="4" placeholder="PIN mới" style="max-width:140px" id="rp"><button class="pri" id="rpOk">Lưu</button></div>`;
-    resetId = r.dataset.id; $("rp").focus();
-    $("rpOk").onclick = async () => {
-      const v = $("rp").value.trim(); if (!/^\d{4}$/.test(v)) return;
-      const j = await admin("admin.resetPin", { id: resetId, pin: v });
-      $("sMsg").textContent = j.ok ? "Đã đặt lại PIN." : "Không đặt lại được."; loadStaff();
-    };
+    const td = r.closest("td");
+    td.innerHTML = `<div class="acts"><input inputmode="numeric" maxlength="4" placeholder="PIN mới" style="max-width:120px"><button class="pri sm" data-pin-save="${esc(r.dataset.reset)}">Lưu PIN</button><button class="ghost sm" data-cancel>Huỷ</button></div>`;
+    td.querySelector("input").focus(); return;
+  }
+  const ps = e.target.closest("[data-pin-save]");
+  if (ps) {
+    const v = ps.parentElement.querySelector("input").value.trim(); if (!/^\d{4}$/.test(v)) { $("sMsg").textContent = "PIN phải đủ 4 chữ số."; return; }
+    const j = await admin("admin.resetPin", { id: ps.dataset.pinSave, pin: v });
+    $("sMsg").textContent = j.ok ? "Đã đặt lại PIN." : errText(j, "Không đặt lại được."); loadStaff(); return;
+  }
+  const d = e.target.closest("[data-del]");
+  if (d) {
+    if (!d.classList.contains("arm")) {
+      d.classList.add("arm"); d.textContent = "Bấm lần nữa để xoá";
+      clearTimeout(armTimer); armTimer = setTimeout(() => { d.classList.remove("arm"); d.textContent = "Xoá"; }, 4000);
+      return;
+    }
+    const emp = staffCache.find((x) => x.id === d.dataset.del);
+    const j = await admin("admin.deleteEmployee", { id: d.dataset.del });
+    $("sMsg").textContent = !j.ok ? errText(j, "Không xoá được.") : j.result === "archived"
+      ? `Đã xoá ${emp?.full_name || ""}. Giờ công cũ vẫn được giữ để bảng lương các tháng trước không bị sai.`
+      : `Đã xoá hẳn ${emp?.full_name || ""}.`;
+    loadStaff();
   }
 });
 
-/* Máy chấm công */
+/* ---- Cài đặt ---- */
+async function loadSettings() { loadDevices(); renderBranches(); }
 async function loadDevices() {
   const j = await admin("admin.devices"); if (!j.ok) return;
   $("dList").innerHTML = `<thead><tr><th>Tên máy</th><th>Lần cuối hoạt động</th><th></th></tr></thead><tbody>` +
     (j.devices.length ? j.devices.map((d) => `<tr><td>${esc(d.name)}${d.active ? "" : ` <span class="mute">(đã thu hồi)</span>`}</td><td>${d.last_seen ? `${dmy(ymd(new Date(d.last_seen)))} ${hm(d.last_seen)}` : "Chưa"}</td>
-      <td>${d.active ? `<button class="ghost" data-revoke="${esc(d.id)}">Thu hồi</button>` : ""}</td></tr>`).join("")
-      : `<tr><td colspan="3" class="mute">Chưa có máy nào.</td></tr>`) + `</tbody>`;
+      <td><div class="acts">${d.active ? `<button class="ghost sm" data-revoke="${esc(d.id)}">Thu hồi</button>` : ""}</div></td></tr>`).join("")
+      : `<tr><td colspan="3" class="mute">Quán này chưa có máy nào.</td></tr>`) + `</tbody>`;
 }
 $("dList").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-revoke]"); if (!b) return;
@@ -450,21 +617,47 @@ $("dList").addEventListener("click", async (e) => {
 });
 $("dReg").onclick = async () => {
   const j = await admin("admin.registerDevice", { name: $("dName").value });
-  if (!j.ok) return ($("dMsg").textContent = "Không đăng ký được.");
+  if (!j.ok) return ($("dMsg").textContent = errText(j, "Không đăng ký được."));
   token = j.token; store.set("jn_kiosk_token", token);
   if (store.get("jn_kiosk_token") !== token) { $("dMsg").textContent = "Trình duyệt này không lưu được dữ liệu (đang ở chế độ ẩn danh?)."; return; }
-  $("dMsg").textContent = "Đã đặt máy này làm máy chấm công."; loadDevices();
+  $("dMsg").textContent = `Đã đặt máy này làm máy chấm công của ${$("devBranch").textContent}.`; loadDevices();
+};
+function renderBranches() {
+  $("bList").innerHTML = `<thead><tr><th>Mã</th><th>Tên quán</th><th class="n">Nhân viên</th><th></th></tr></thead><tbody>` +
+    branches.map((b) => `<tr><td>${b.id}</td><td>${esc(b.name)}${b.id === branchId ? ` <span class="k man">đang chọn</span>` : ""}</td><td class="n">${b.staff}</td>
+      <td><div class="acts"><button class="ghost sm" data-rename="${b.id}">Đổi tên</button></div></td></tr>`).join("") + `</tbody>`;
+}
+$("bList").addEventListener("click", async (e) => {
+  const r = e.target.closest("[data-rename]");
+  if (r) {
+    const b = branches.find((x) => x.id === Number(r.dataset.rename));
+    const td = r.closest("tr").children[1];
+    td.innerHTML = `<div class="row" style="flex-wrap:nowrap"><input value="${esc(b.name)}" maxlength="60"><button class="pri sm" data-rn-save="${b.id}">Lưu</button></div>`;
+    return;
+  }
+  const s = e.target.closest("[data-rn-save]");
+  if (s) {
+    const j = await call("admin.renameBranch", { mpin, branch_id: Number(s.dataset.rnSave), name: s.parentElement.querySelector("input").value });
+    $("bMsg").textContent = j.ok ? "Đã đổi tên." : errText(j, "Không đổi được.");
+    await loadBranches(); renderBranches();
+  }
+});
+$("bAdd").onclick = async () => {
+  const j = await admin("admin.addBranch", { name: $("bName").value });
+  if (!j.ok) return ($("bMsg").textContent = errText(j, "Không thêm được."));
+  $("bMsg").textContent = "Đã thêm quán. Chọn quán ở ô “Quán” phía trên để thêm nhân viên và máy cho quán đó.";
+  $("bName").value = ""; await loadBranches(); renderBranches();
 };
 $("pinChange").onclick = async () => {
   const v = $("newPin").value.trim();
   if (!/^\d{6}$/.test(v)) return ($("pMsg").textContent = "PIN phải đủ 6 chữ số.");
   const j = await admin("admin.changePin", { newPin: v });
-  if (j.ok) { mpin = v; $("newPin").value = ""; $("pMsg").textContent = "Đã đổi PIN quản lý."; } else $("pMsg").textContent = "Không đổi được.";
+  if (j.ok) { mpin = v; $("newPin").value = ""; $("pMsg").textContent = "Đã đổi PIN quản lý."; } else $("pMsg").textContent = errText(j, "Không đổi được.");
 };
 
-/* Điều hướng */
+/* ---- Điều hướng ---- */
 function route() {
-  if (location.hash === "#quan-ly") { if (mpin) { show("vAdmin"); } else { show("vLogin"); $("mpin").focus(); } return; }
+  if (location.hash === "#quan-ly") { if (mpin) show("vAdmin"); else { show("vLogin"); $("mpin").focus(); } return; }
   loadKiosk();
 }
 window.addEventListener("hashchange", route);
