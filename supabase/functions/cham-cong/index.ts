@@ -276,7 +276,7 @@ const GLOBAL: Record<string, Role[]> = {
 const SCOPED: Record<string, Role[]> = {
   "admin.employees": ALL, "admin.addEmployee": OPS, "admin.updateEmployee": OPS, "admin.setActive": OPS,
   "admin.deleteEmployee": OWNER, "admin.resetPin": OPS,
-  "admin.registerDevice": OPS, "admin.devices": OPS, "admin.renameDevice": OPS, "admin.revokeDevice": OPS,
+  "admin.registerDevice": OPS, "admin.devices": OPS, "admin.renameDevice": OPS, "admin.revokeDevice": OPS, "admin.deleteDevice": OWNER,
   "admin.feed": ALL, "admin.voidPunch": OPS, "admin.report": ALL, "admin.manualOut": OPS,
   "admin.schedule": ALL, "admin.scheduleSet": OPS,
   "admin.payroll": PAY, "admin.payrollLock": PAY, "admin.payrollUnlock": OWNER,
@@ -479,7 +479,7 @@ async function admin(action: string, b: any) {
 
     case "admin.devices": {
       const { data, error } = await db.from("kiosk_devices")
-        .select("id, name, active, created_at, last_seen, reg_ip, reg_ua, last_ip, last_ua").eq("branch_id", branch).order("created_at");
+        .select("id, name, active, created_at, last_seen, reg_ip, reg_ua, last_ip, last_ua").eq("branch_id", branch).is("deleted_at", null).order("created_at");
       if (error) throw error;
       return json({ ok: true, devices: data });
     }
@@ -497,6 +497,14 @@ async function admin(action: string, b: any) {
       const { data } = await db.from("kiosk_devices").update({ active: false }).eq("id", b.id).eq("branch_id", branch).select("name").maybeSingle();
       await audit(a, branch, "device_revoke", data?.name ?? String(b.id));
       return json({ ok: true });
+    }
+
+    case "admin.deleteDevice": {
+      if (!isUuid(b.id)) throw new UserError("Thiếu máy");
+      const { data } = await db.from("kiosk_devices").select("name").eq("id", b.id).eq("branch_id", branch).maybeSingle();
+      const result = await rpc<string>("delete_device", { p_branch: branch, p_id: b.id });
+      await audit(a, branch, "device_delete", data?.name ?? String(b.id), { result });
+      return json({ ok: true, result });
     }
 
     case "admin.feed": {

@@ -967,10 +967,24 @@ async function loadDevices() {
       <td>${esc(uaLabel(d.last_ua || d.reg_ua)) || `<span class="mute">Chưa rõ, sẽ hiện khi máy mở lại trang</span>`}</td>
       <td>${d.last_ip ? esc(d.last_ip) : `<span class="mute">—</span>`}${d.reg_ip && d.last_ip && d.reg_ip !== d.last_ip ? `<br><span class="mute">lúc đăng ký: ${esc(d.reg_ip)}</span>` : ""}</td>
       <td>${when(d.created_at)}</td><td>${when(d.last_seen)}</td>
-      <td><div class="acts"><button class="ghost sm" data-drn="${esc(d.id)}">Đổi tên</button>${d.active ? `<button class="ghost sm" data-revoke="${esc(d.id)}">Thu hồi</button>` : ""}</div></td></tr>`).join("")
+      <td><div class="acts"><button class="ghost sm" data-drn="${esc(d.id)}">Đổi tên</button>${d.active ? `<button class="ghost sm" data-revoke="${esc(d.id)}">Thu hồi</button>` : ""}<button class="ghost sm only-owner" data-ddel="${esc(d.id)}">Xoá</button></div></td></tr>`).join("")
       : `<tr><td colspan="6" class="mute">Quán này chưa có máy nào.</td></tr>`) + `</tbody>`;
 }
 $("dList").addEventListener("click", async (e) => {
+  const dd = e.target.closest("[data-ddel]");
+  if (dd) {
+    if (!dd.classList.contains("arm")) {
+      dd.classList.add("arm"); dd.textContent = "Bấm lần nữa để xoá";
+      clearTimeout(armTimer); armTimer = setTimeout(() => { dd.classList.remove("arm"); dd.textContent = "Xoá"; }, 4000);
+      return;
+    }
+    const dv = devCache.find((x) => x.id === dd.dataset.ddel);
+    const j = await admin("admin.deleteDevice", { id: dd.dataset.ddel });
+    $("dMsg").textContent = !j.ok ? errText(j, "Không xoá được.") : j.result === "archived"
+      ? `Đã xoá máy ${dv?.name || ""}. Máy đó không chấm công được nữa; lượt chấm cũ vẫn giữ tên máy.`
+      : `Đã xoá hẳn máy ${dv?.name || ""}.`;
+    return loadDevices();
+  }
   const b = e.target.closest("[data-revoke]");
   if (b) { await admin("admin.revokeDevice", { id: b.dataset.revoke }); return loadDevices(); }
   const r = e.target.closest("[data-drn]");
@@ -1092,7 +1106,7 @@ const ACT = {
   account_add: "Thêm tài khoản", account_update: "Sửa tài khoản", account_pin_reset: "Đặt PIN tài khoản",
   employee_add: "Thêm nhân viên", employee_update: "Sửa nhân viên", employee_pause: "Cho tạm nghỉ", employee_resume: "Cho đi làm lại",
   employee_delete: "Xoá nhân viên", employee_pin_reset: "Đặt lại PIN nhân viên",
-  device_register: "Đăng ký máy", device_rename: "Đổi tên máy", device_revoke: "Thu hồi máy",
+  device_register: "Đăng ký máy", device_rename: "Đổi tên máy", device_revoke: "Thu hồi máy", device_delete: "Xoá máy",
   punch_void: "Huỷ lượt chấm", punch_restore: "Khôi phục lượt chấm", manual_out: "Nhập giờ ra",
   schedule_set: "Sửa lịch ca", schedule_off: "Cho nghỉ (lịch ca)", payroll_lock: "Chốt lương", payroll_unlock: "Mở khoá lương",
 };
