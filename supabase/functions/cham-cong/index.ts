@@ -274,11 +274,12 @@ const GLOBAL: Record<string, Role[]> = {
 };
 // Thao tác theo quán (Quản lý quán luôn bị khoá vào quán của mình)
 const SCOPED: Record<string, Role[]> = {
-  "admin.employees": ALL, "admin.addEmployee": OPS, "admin.updateEmployee": OPS, "admin.setActive": OPS,
-  "admin.deleteEmployee": OWNER, "admin.resetPin": OPS,
-  "admin.registerDevice": OPS, "admin.devices": OPS, "admin.renameDevice": OPS, "admin.revokeDevice": OPS, "admin.deleteDevice": OWNER,
-  "admin.feed": ALL, "admin.voidPunch": OPS, "admin.report": ALL, "admin.manualOut": OPS,
-  "admin.schedule": ALL, "admin.scheduleSet": OPS,
+  // Quản lý quán chỉ xem (Hôm nay, Lịch ca, Bảng giờ, danh sách nhân viên) và nhập giờ ra cho người quên chấm.
+  "admin.employees": ALL, "admin.addEmployee": OWNER, "admin.updateEmployee": OWNER, "admin.setActive": OWNER,
+  "admin.deleteEmployee": OWNER, "admin.resetPin": OWNER,
+  "admin.registerDevice": OWNER, "admin.devices": OWNER, "admin.renameDevice": OWNER, "admin.revokeDevice": OWNER, "admin.deleteDevice": OWNER,
+  "admin.feed": ALL, "admin.voidPunch": OWNER, "admin.report": ALL, "admin.manualOut": OPS,
+  "admin.schedule": ALL, "admin.scheduleSet": OWNER,
   "admin.payroll": PAY, "admin.payrollLock": PAY, "admin.payrollUnlock": OWNER,
 };
 

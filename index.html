@@ -213,7 +213,7 @@ body.r-manager .no-mgr,body.r-accountant .only-ops,body.r-manager .only-owner,bo
     </div>
     <div class="msg" id="calMsg"></div>
     <div class="card"><div class="scroll"><table class="cal" id="calTable"></table></div>
-      <p class="mute only-ops" style="margin:12px 0 0">Bấm vào ô để sửa ca hoặc cho nghỉ. Quản lý sửa được cả khi đã quá hạn đăng ký; ô do quản lý sửa có chữ “QL”.</p></div>
+      <p class="mute only-owner" style="margin:12px 0 0">Bấm vào ô để sửa ca hoặc cho nghỉ. Quản lý sửa được cả khi đã quá hạn đăng ký; ô do quản lý sửa có chữ “QL”.</p></div>
   </div>
 
   <div id="tReport" class="hidden">
@@ -246,7 +246,7 @@ body.r-manager .no-mgr,body.r-accountant .only-ops,body.r-manager .only-owner,bo
   </div>
 
   <div id="tStaff" class="hidden">
-    <div class="card only-ops">
+    <div class="card only-owner">
       <h2>Thêm nhân viên</h2>
       <div class="grid">
         <div><label for="sName">Họ tên</label><input id="sName" maxlength="80"></div>
@@ -258,17 +258,17 @@ body.r-manager .no-mgr,body.r-accountant .only-ops,body.r-manager .only-owner,bo
       </div>
       <div class="msg" id="sMsg"></div>
     </div>
-    <div class="card"><div class="scroll"><table id="sList"></table></div></div>
+    <div class="card"><p id="sCount" style="margin:0 0 12px;font-weight:600"></p><div class="scroll"><table id="sList"></table></div></div>
   </div>
 
   <div id="tSet" class="hidden">
-    <div class="card only-ops">
+    <div class="card only-owner">
       <h2>Đặt máy này làm máy chấm công</h2>
       <p class="mute">Máy sẽ chấm công cho <b id="devBranch"></b>. Làm một lần trên máy tính bảng ở quán; chỉ máy đã đăng ký mới chấm công được.</p>
       <div class="grid"><div><label for="dName">Tên máy</label><input id="dName" value="Máy tính bảng cửa sau"></div><button class="pri" id="dReg">Đặt máy này</button></div>
       <div class="msg" id="dMsg"></div>
     </div>
-    <div class="card only-ops"><h2>Máy chấm công của quán</h2><div class="scroll"><table id="dList"></table></div></div>
+    <div class="card only-owner"><h2>Máy chấm công của quán</h2><div class="scroll"><table id="dList"></table></div></div>
     <div class="card only-owner">
       <h2>Các quán</h2>
       <div class="scroll"><table id="bList"></table></div>
@@ -688,7 +688,7 @@ async function loadFeed() {
       ${p.photo ? `<img src="${esc(p.photo)}" alt="Ảnh ${esc(p.name)} lúc ${hm(p.at)}" loading="lazy">` : `<div class="noimg">${p.manual ? "Quản lý nhập giờ ra" : "Không có ảnh"}</div>`}
       <div class="b"><div class="row" style="justify-content:space-between"><span class="t">${hm(p.at)}</span><span class="k ${p.kind}">${p.kind === "in" ? "Vào" : "Ra"}</span></div>
       <div>${esc(p.name)}</div>
-      <button class="ghost sm only-ops" style="margin-top:8px;width:100%" data-void="${p.id}" data-v="${p.voided ? 0 : 1}">${p.voided ? "Khôi phục" : "Huỷ lượt này"}</button></div>
+      <button class="ghost sm only-owner" style="margin-top:8px;width:100%" data-void="${p.id}" data-v="${p.voided ? 0 : 1}">${p.voided ? "Khôi phục" : "Huỷ lượt này"}</button></div>
     </div>`).join("") : `<p class="notice">Chưa có lượt chấm nào trong ngày.</p>`;
 }
 $("feed").addEventListener("click", async (e) => {
@@ -731,7 +731,7 @@ function renderCal() {
     <tfoot><tr><td>Số người làm</td>${days.map((d) => `<td>${count[d]}</td>`).join("")}<td></td></tr></tfoot>`;
 }
 $("calTable").addEventListener("click", async (e) => {
-  if (!can.ops()) return;
+  if (!can.owner()) return;
   const c = e.target.closest(".cell");
   if (c && !c.querySelector("select")) {
     const emp = calData.employees.find((x) => x.id === c.dataset.emp), cur = emp.days.find((x) => x.date === c.dataset.date);
@@ -874,14 +874,16 @@ async function loadStaff() {
   staffCache = j.employees; renderStaff();
 }
 function renderStaff() {
-  $("sList").innerHTML = `<thead><tr><th>Họ tên</th><th>Vị trí</th><th>Loại</th><th class="n no-mgr">Mức lương (đ)</th><th>Trạng thái</th><th class="only-ops"></th></tr></thead><tbody>` +
+  const on = staffCache.filter((e) => e.active), ft = on.filter((e) => e.employment_type === "full").length, off = staffCache.length - on.length;
+  $("sCount").textContent = `Đang làm: ${on.length} người · ${ft} full time · ${on.length - ft} part time${off ? ` · Tạm nghỉ: ${off}` : ""}`;
+  $("sList").innerHTML = `<thead><tr><th>Họ tên</th><th>Vị trí</th><th>Loại</th><th class="n no-mgr">Mức lương (đ)</th><th>Trạng thái</th><th class="only-owner"></th></tr></thead><tbody>` +
     (staffCache.length ? staffCache.map((e) => `<tr data-row="${esc(e.id)}"><td>${esc(e.full_name)}</td><td>${esc(e.role || "")}</td><td>${typeTag(e.employment_type)}</td>
       <td class="n no-mgr">${e.employment_type === "full" ? (e.monthly_salary != null ? `${vnd(e.monthly_salary)}/tháng` : `<span class="bad">chưa đặt</span>`) : (e.hourly_rate != null ? `${vnd(e.hourly_rate)}/giờ` : `<span class="bad">chưa đặt</span>`)}</td>
       <td>${e.active ? "Đang làm" : `<span class="mute">Tạm nghỉ</span>`}</td>
-      <td class="only-ops"><div class="acts"><button class="ghost sm" data-edit="${esc(e.id)}">Sửa</button>
+      <td class="only-owner"><div class="acts"><button class="ghost sm" data-edit="${esc(e.id)}">Sửa</button>
       <button class="ghost sm" data-act="${e.active ? 0 : 1}" data-id="${esc(e.id)}">${e.active ? "Tạm nghỉ" : "Đi làm lại"}</button>
       <button class="ghost sm" data-reset="${esc(e.id)}">Đặt lại PIN</button>
-      <button class="ghost sm danger only-owner" data-del="${esc(e.id)}">Xoá</button></div></td></tr>`).join("")
+      <button class="ghost sm danger" data-del="${esc(e.id)}">Xoá</button></div></td></tr>`).join("")
       : `<tr><td colspan="6" class="mute">Quán này chưa có nhân viên.</td></tr>`) + `</tbody>`;
 }
 $("sAdd").onclick = async () => {
@@ -945,7 +947,7 @@ $("sList").addEventListener("click", async (e) => {
 });
 
 /* ---- Cài đặt ---- */
-async function loadSettings() { if (can.ops()) loadDevices(); if (can.owner()) renderBranches(); }
+async function loadSettings() { if (can.owner()) { loadDevices(); renderBranches(); } }
 function uaLabel(ua) {
   if (!ua) return "";
   const dev = /iPad/.test(ua) ? "iPad" : /iPhone/.test(ua) ? "iPhone"
