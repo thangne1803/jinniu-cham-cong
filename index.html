@@ -111,6 +111,11 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
 .cal .cell:hover{background:var(--deep)}
 .cal .w{color:#8fe0b0}.cal .o{color:var(--warn)}.cal .u{color:var(--mute)}
 .cal .ql{font-size:11px;color:var(--mute)}
+/* phân quyền */
+body.r-manager .no-mgr,body.r-accountant .only-ops,body.r-manager .only-owner,body.r-accountant .only-owner,body.r-manager .only-pay{display:none!important}
+.who{font-size:14px;color:var(--mute);margin-top:6px}
+.lockbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.k.lock{background:#24406b;color:#cfe0ff}
 @media(max-width:760px){.wk{grid-template-columns:repeat(4,minmax(0,1fr))}.ptr{grid-template-columns:1fr 1fr;}.ptr .lbl2{grid-column:1/-1}.ptr .hh{text-align:left}}
 @media(max-width:640px){.pad{grid-template-columns:1fr}.cam{aspect-ratio:4/3;max-height:34vh}.keys button{min-height:56px}.staff{grid-template-columns:1fr}}
 </style>
@@ -178,6 +183,7 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
     <div>
       <div class="brsel"><label for="brSel" style="margin:0">Quán</label><select id="brSel"></select></div>
       <h1 style="margin-top:10px" id="adTitle">Chấm công</h1>
+      <div class="who" id="whoami"></div>
     </div>
     <div class="row"><button class="ghost" id="backKiosk2">Về màn chấm công</button><button class="ghost" id="logout">Thoát</button></div>
   </div>
@@ -185,9 +191,11 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
     <button data-t="tFeed" class="on">Hôm nay</button>
     <button data-t="tCal">Lịch ca</button>
     <button data-t="tReport">Bảng giờ</button>
-    <button data-t="tPay">Bảng lương</button>
+    <button data-t="tPay" class="only-pay">Bảng lương</button>
     <button data-t="tStaff">Nhân viên</button>
     <button data-t="tSet">Cài đặt</button>
+    <button data-t="tAcc" class="only-owner">Tài khoản</button>
+    <button data-t="tLog" class="only-owner">Nhật ký</button>
   </div>
 
   <div id="tFeed">
@@ -202,7 +210,7 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
     </div>
     <div class="msg" id="calMsg"></div>
     <div class="card"><div class="scroll"><table class="cal" id="calTable"></table></div>
-      <p class="mute" style="margin:12px 0 0">Bấm vào ô để sửa ca hoặc cho nghỉ. Quản lý sửa được cả khi đã quá hạn đăng ký; ô do quản lý sửa có chữ “QL”.</p></div>
+      <p class="mute only-ops" style="margin:12px 0 0">Bấm vào ô để sửa ca hoặc cho nghỉ. Quản lý sửa được cả khi đã quá hạn đăng ký; ô do quản lý sửa có chữ “QL”.</p></div>
   </div>
 
   <div id="tReport" class="hidden">
@@ -229,18 +237,19 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
         <div><div class="mute">Tổng quỹ lương</div><div class="big-total" id="pTotal">—</div></div>
         <div class="mute" id="pNote" style="max-width:520px"></div>
       </div>
+      <div class="lockbar"><span id="pLockInfo"></span><button class="pri sm" id="pLock">Chốt lương tháng</button><button class="ghost sm only-owner" id="pUnlock">Mở khoá</button><span class="msg" id="pLockMsg" style="margin:0"></span></div>
     </div>
     <div class="card"><div class="scroll"><table id="pTable"></table></div></div>
   </div>
 
   <div id="tStaff" class="hidden">
-    <div class="card">
+    <div class="card only-ops">
       <h2>Thêm nhân viên</h2>
       <div class="grid">
         <div><label for="sName">Họ tên</label><input id="sName" maxlength="80"></div>
         <div><label for="sRole">Vị trí</label><input id="sRole" maxlength="40" placeholder="Phục vụ, bếp, thu ngân…"></div>
         <div><label for="sType">Loại</label><select id="sType"><option value="full">Full time</option><option value="part">Part time</option></select></div>
-        <div><label for="sMoney" id="sMoneyLbl">Lương tháng (đ)</label><input id="sMoney" inputmode="numeric" placeholder="8,000,000"></div>
+        <div class="no-mgr"><label for="sMoney" id="sMoneyLbl">Lương tháng (đ)</label><input id="sMoney" inputmode="numeric" placeholder="8,000,000"></div>
         <div><label for="sPin">PIN 4 số</label><input id="sPin" inputmode="numeric" maxlength="4"></div>
         <button class="pri" id="sAdd">Thêm</button>
       </div>
@@ -250,24 +259,45 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
   </div>
 
   <div id="tSet" class="hidden">
-    <div class="card">
+    <div class="card only-ops">
       <h2>Đặt máy này làm máy chấm công</h2>
       <p class="mute">Máy sẽ chấm công cho <b id="devBranch"></b>. Làm một lần trên máy tính bảng ở quán; chỉ máy đã đăng ký mới chấm công được.</p>
       <div class="grid"><div><label for="dName">Tên máy</label><input id="dName" value="Máy tính bảng cửa sau"></div><button class="pri" id="dReg">Đặt máy này</button></div>
       <div class="msg" id="dMsg"></div>
     </div>
-    <div class="card"><h2>Máy chấm công của quán</h2><div class="scroll"><table id="dList"></table></div></div>
-    <div class="card">
+    <div class="card only-ops"><h2>Máy chấm công của quán</h2><div class="scroll"><table id="dList"></table></div></div>
+    <div class="card only-owner">
       <h2>Các quán</h2>
       <div class="scroll"><table id="bList"></table></div>
       <div class="grid" style="margin-top:14px"><div><label for="bName">Tên quán mới</label><input id="bName" maxlength="60" placeholder="Quán 2 · Dĩ An"></div><button class="pri" id="bAdd">Thêm quán</button></div>
       <div class="msg" id="bMsg"></div>
     </div>
     <div class="card">
-      <h2>Đổi PIN quản lý</h2>
+      <h2>Đổi PIN của tôi</h2>
       <div class="grid"><div><label for="newPin">PIN mới 6 số</label><input id="newPin" inputmode="numeric" maxlength="6" type="password"></div><button id="pinChange">Đổi PIN</button></div>
       <div class="msg" id="pMsg"></div>
     </div>
+  </div>
+
+  <div id="tAcc" class="hidden">
+    <div class="card">
+      <h2>Thêm tài khoản</h2>
+      <p class="mute" style="margin-top:-4px">Mỗi người một PIN 6 số riêng, không trùng nhau. Chủ: toàn quyền. Kế toán: xem mọi quán, bảng lương, chốt lương; không sửa được giờ công. Quản lý quán: vận hành đúng quán của mình, không thấy lương.</p>
+      <div class="grid">
+        <div><label for="aName">Tên</label><input id="aName" maxlength="60"></div>
+        <div><label for="aRole">Vai trò</label><select id="aRole"><option value="manager">Quản lý quán</option><option value="accountant">Kế toán</option><option value="owner">Chủ</option></select></div>
+        <div id="aBrWrap"><label for="aBranch">Quán</label><select id="aBranch"></select></div>
+        <div><label for="aPin">PIN 6 số</label><input id="aPin" inputmode="numeric" maxlength="6"></div>
+        <button class="pri" id="aAdd">Thêm</button>
+      </div>
+      <div class="msg" id="aMsg"></div>
+    </div>
+    <div class="card"><div class="scroll"><table id="aList"></table></div></div>
+  </div>
+
+  <div id="tLog" class="hidden">
+    <div class="card row"><label for="lBranch" style="margin:0">Quán</label><select id="lBranch" style="width:auto"></select><button id="lReload">Tải lại</button><span class="mute">300 thao tác gần nhất</span></div>
+    <div class="card"><div class="scroll"><table id="lList"></table></div></div>
   </div>
 </section>
 
@@ -553,30 +583,51 @@ $("schSave").onclick = async () => {
 };
 
 /* ================= QUẢN LÝ ================= */
-let mpin = null, idleTimer = null, branches = [], branchId = Number(store.get("jn_admin_branch")) || null, curTab = "tFeed";
-function touchIdle() { clearTimeout(idleTimer); idleTimer = setTimeout(logout, 10 * 60 * 1000); }
-function logout() { mpin = null; $("mpin").value = ""; if (location.hash) location.hash = ""; else route(); }
-["click", "keydown"].forEach((ev) => document.addEventListener(ev, () => { if (mpin) touchIdle(); }));
+const ROLE = { owner: "Chủ", accountant: "Kế toán", manager: "Quản lý quán" };
+const sess = { get() { try { return sessionStorage.getItem("jn_session"); } catch { return null; } },
+  set(v) { try { sessionStorage.setItem("jn_session", v); } catch {} }, del() { try { sessionStorage.removeItem("jn_session"); } catch {} } };
+let session = sess.get(), me = null, idleTimer = null, branches = [], branchId = Number(store.get("jn_admin_branch")) || null, curTab = "tFeed";
+const can = { ops: () => me && me.role !== "accountant", owner: () => me && me.role === "owner", pay: () => me && me.role !== "manager" };
+function touchIdle() { clearTimeout(idleTimer); idleTimer = setTimeout(() => logout("Đã tự thoát sau 10 phút không thao tác."), 10 * 60 * 1000); }
+function logout(msg) {
+  if (session) call("admin.logout", { session });
+  session = null; me = null; sess.del(); $("mpin").value = ""; $("loginMsg").textContent = typeof msg === "string" ? msg : "";
+  document.body.classList.remove("r-owner", "r-accountant", "r-manager");
+  if (location.hash === "#quan-ly") show("vLogin"); else route();
+}
+["click", "keydown"].forEach((ev) => document.addEventListener(ev, () => { if (me) touchIdle(); }));
 
 async function admin(action, body = {}) {
-  const j = await call(action, { mpin, branch_id: branchId, ...body });
-  if (j.error === "bad" || j.error === "locked") logout();
+  const j = await call(action, { session, branch_id: branchId, ...body });
+  if (j.error === "session") { logout("Phiên đăng nhập đã hết, đăng nhập lại."); }
+  if (j.error === "forbidden") j.message = "Tài khoản của bạn không có quyền làm việc này.";
   return j;
 }
 const errText = (j, fallback) => j.message || fallback;
 
 $("goAdmin1").onclick = $("goAdmin2").onclick = () => { location.hash = "quan-ly"; };
-$("backKiosk1").onclick = $("backKiosk2").onclick = () => { mpin = null; location.hash = ""; };
-$("logout").onclick = logout;
+$("backKiosk1").onclick = $("backKiosk2").onclick = () => { location.hash = ""; };
+$("logout").onclick = () => logout();
 
+function applyRole() {
+  document.body.classList.remove("r-owner", "r-accountant", "r-manager");
+  document.body.classList.add(`r-${me.role}`);
+  $("whoami").textContent = `Đăng nhập: ${me.name} · ${ROLE[me.role]}`;
+  $("brSel").disabled = me.role === "manager";
+}
+async function enterAdmin() {
+  applyRole(); touchIdle();
+  await loadBranches();
+  show("vAdmin"); openTab("tFeed");
+}
 $("loginBtn").onclick = async () => {
   const p = $("mpin").value.trim();
   $("loginMsg").textContent = "Đang kiểm tra…";
-  const j = await call("admin.login", { mpin: p });
+  const j = await call("admin.login", { pin: p });
   if (!j.ok) { $("loginMsg").textContent = j.error === "locked" ? "Sai quá 5 lần. Đợi 15 phút." : j.error === "bad" ? "Sai PIN." : "Không kết nối được máy chủ."; return; }
-  mpin = p; $("loginMsg").textContent = ""; touchIdle();
-  await loadBranches();
-  show("vAdmin"); openTab("tFeed");
+  session = j.session; sess.set(session); me = j.account; $("loginMsg").textContent = ""; $("mpin").value = "";
+  if (me.role === "manager") branchId = me.branch_id;
+  enterAdmin();
 };
 $("mpin").addEventListener("keydown", (e) => { if (e.key === "Enter") $("loginBtn").click(); });
 
@@ -595,11 +646,12 @@ function syncBranchName() {
 }
 $("brSel").onchange = () => { branchId = Number($("brSel").value); store.set("jn_admin_branch", String(branchId)); syncBranchName(); openTab(curTab); };
 
+const TABS = ["tFeed", "tCal", "tReport", "tPay", "tStaff", "tSet", "tAcc", "tLog"];
 function openTab(t) {
   curTab = t;
   [...$("tabs").children].forEach((b) => b.classList.toggle("on", b.dataset.t === t));
-  ["tFeed", "tCal", "tReport", "tPay", "tStaff", "tSet"].forEach((x) => $(x).classList.toggle("hidden", x !== t));
-  ({ tFeed: loadFeed, tCal: () => loadCal(), tReport: loadReport, tPay: loadPay, tStaff: loadStaff, tSet: loadSettings })[t]();
+  TABS.forEach((x) => $(x).classList.toggle("hidden", x !== t));
+  ({ tFeed: loadFeed, tCal: () => loadCal(), tReport: loadReport, tPay: loadPay, tStaff: loadStaff, tSet: loadSettings, tAcc: loadAccounts, tLog: loadLog })[t]();
 }
 $("tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) openTab(b.dataset.t); });
 
@@ -618,7 +670,7 @@ async function loadFeed() {
       ${p.photo ? `<img src="${esc(p.photo)}" alt="Ảnh ${esc(p.name)} lúc ${hm(p.at)}" loading="lazy">` : `<div class="noimg">${p.manual ? "Quản lý nhập giờ ra" : "Không có ảnh"}</div>`}
       <div class="b"><div class="row" style="justify-content:space-between"><span class="t">${hm(p.at)}</span><span class="k ${p.kind}">${p.kind === "in" ? "Vào" : "Ra"}</span></div>
       <div>${esc(p.name)}</div>
-      <button class="ghost sm" style="margin-top:8px;width:100%" data-void="${p.id}" data-v="${p.voided ? 0 : 1}">${p.voided ? "Khôi phục" : "Huỷ lượt này"}</button></div>
+      <button class="ghost sm only-ops" style="margin-top:8px;width:100%" data-void="${p.id}" data-v="${p.voided ? 0 : 1}">${p.voided ? "Khôi phục" : "Huỷ lượt này"}</button></div>
     </div>`).join("") : `<p class="notice">Chưa có lượt chấm nào trong ngày.</p>`;
 }
 $("feed").addEventListener("click", async (e) => {
@@ -661,6 +713,7 @@ function renderCal() {
     <tfoot><tr><td>Số người làm</td>${days.map((d) => `<td>${count[d]}</td>`).join("")}<td></td></tr></tfoot>`;
 }
 $("calTable").addEventListener("click", async (e) => {
+  if (!can.ops()) return;
   const c = e.target.closest(".cell");
   if (c && !c.querySelector("select")) {
     const emp = calData.employees.find((x) => x.id === c.dataset.emp), cur = emp.days.find((x) => x.date === c.dataset.date);
@@ -702,7 +755,7 @@ async function loadReport() {
       : `<tr><td colspan="6" class="mute">Không có ca nào trong khoảng này.</td></tr>`) + `</tbody>`;
   $("rDetail").innerHTML = `<thead><tr><th>Ngày</th><th>Nhân viên</th><th class="n">Vào</th><th class="n">Ra</th><th class="n">Giờ</th></tr></thead><tbody>` +
     j.shifts.map((s) => `<tr><td>${dmy(s.work_date)}</td><td>${esc(s.full_name)}</td><td class="n">${hm(s.in_at)}</td>
-      <td class="n">${s.out_at ? `${hm(s.out_at)}${s.out_manual ? ` <span class="k man">nhập tay</span>` : ""}` : `<button class="ghost sm" data-out="${s.in_punch}">Nhập giờ ra</button>`}</td>
+      <td class="n">${s.out_at ? `${hm(s.out_at)}${s.out_manual ? ` <span class="k man">nhập tay</span>` : ""}` : `<span class="k miss">Chưa ra</span> <button class="ghost sm only-ops" data-out="${s.in_punch}">Nhập giờ ra</button>`}</td>
       <td class="n">${s.minutes != null ? hrs(s.minutes) : ""}</td></tr>`).join("") + `</tbody>`;
 }
 $("rDetail").addEventListener("click", async (e) => {
@@ -744,6 +797,12 @@ async function loadPay(useStd) {
   if (!j.ok) { $("pTable").innerHTML = `<tr><td class="mute">${esc(errText(j, "Không tính được."))}</td></tr>`; return; }
   lastPay = j;
   $("pStd").value = j.std_days;
+  $("pStd").disabled = !!j.locked; $("pRun").disabled = !!j.locked;
+  $("pLockMsg").textContent = "";
+  $("pLockInfo").innerHTML = j.locked ? `<span class="k lock">Đã chốt</span> lúc ${when(j.locked.at)} bởi ${esc(j.locked.by || "")}. Giờ công và lương tháng này đã khoá.`
+    : `<span class="mute">Chưa chốt. Sau khi chốt, giờ công và lương tháng này bị khoá, không ai sửa được.</span>`;
+  $("pLock").classList.toggle("hidden", !!j.locked); $("pUnlock").classList.toggle("hidden", !j.locked);
+  $("pLock").textContent = "Chốt lương tháng"; $("pLock").classList.remove("arm");
   $("pTotal").textContent = `${vnd(j.total)} đ`;
   const R = j.rates;
   $("pNote").textContent = `Full time: lương tháng × số công ÷ ${j.std_days} công chuẩn; 1 công = 8 tiếng, ngày làm thiếu giờ tính theo tỷ lệ (tối đa 1 công/ngày); làm sau giờ kết thúc ca tính tăng ca ${R.ot * 100}% (khối ${R.ot_block} phút); đi làm vào ngày nghỉ đã đăng ký tính ${R.offday * 100}%. Part time: lương giờ × số giờ, phần vượt 8 tiếng/ca cộng thêm ${(R.ot - 1) * 100}%. Giờ làm 22:00–06:00 cộng thêm ${R.night_extra * 100}%. Chỉ tính ca đã ra; chưa trừ BHXH, chưa có thưởng/phụ cấp.`;
@@ -764,6 +823,18 @@ async function loadPay(useStd) {
       : `<tr><td colspan="10" class="mute">Chưa có nhân viên.</td></tr>`) + `</tbody>` +
     `<tfoot><tr><td colspan="9">Tổng${missing ? ` <span class="mute" style="font-weight:400">(${missing} người chưa đặt mức lương)</span>` : ""}</td><td class="n">${vnd(j.total)}</td></tr></tfoot>`;
 }
+$("pLock").onclick = async () => {
+  const b = $("pLock");
+  if (!b.classList.contains("arm")) { b.classList.add("arm"); b.textContent = `Bấm lần nữa để chốt tháng ${$("pMonth").value.slice(5)}/${$("pMonth").value.slice(0, 4)}`; return; }
+  const j = await admin("admin.payrollLock", { month: $("pMonth").value, std_days: Number($("pStd").value) || null });
+  if (!j.ok) { $("pLockMsg").textContent = errText(j, "Không chốt được."); return; }
+  loadPay();
+};
+$("pUnlock").onclick = async () => {
+  const j = await admin("admin.payrollUnlock", { month: $("pMonth").value });
+  if (!j.ok) { $("pLockMsg").textContent = errText(j, "Không mở khoá được."); return; }
+  loadPay();
+};
 $("pCsv").onclick = () => {
   if (!lastPay) return;
   const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
@@ -785,14 +856,14 @@ async function loadStaff() {
   staffCache = j.employees; renderStaff();
 }
 function renderStaff() {
-  $("sList").innerHTML = `<thead><tr><th>Họ tên</th><th>Vị trí</th><th>Loại</th><th class="n">Mức lương (đ)</th><th>Trạng thái</th><th></th></tr></thead><tbody>` +
+  $("sList").innerHTML = `<thead><tr><th>Họ tên</th><th>Vị trí</th><th>Loại</th><th class="n no-mgr">Mức lương (đ)</th><th>Trạng thái</th><th class="only-ops"></th></tr></thead><tbody>` +
     (staffCache.length ? staffCache.map((e) => `<tr data-row="${esc(e.id)}"><td>${esc(e.full_name)}</td><td>${esc(e.role || "")}</td><td>${typeTag(e.employment_type)}</td>
-      <td class="n">${e.employment_type === "full" ? (e.monthly_salary != null ? `${vnd(e.monthly_salary)}/tháng` : `<span class="bad">chưa đặt</span>`) : (e.hourly_rate != null ? `${vnd(e.hourly_rate)}/giờ` : `<span class="bad">chưa đặt</span>`)}</td>
+      <td class="n no-mgr">${e.employment_type === "full" ? (e.monthly_salary != null ? `${vnd(e.monthly_salary)}/tháng` : `<span class="bad">chưa đặt</span>`) : (e.hourly_rate != null ? `${vnd(e.hourly_rate)}/giờ` : `<span class="bad">chưa đặt</span>`)}</td>
       <td>${e.active ? "Đang làm" : `<span class="mute">Tạm nghỉ</span>`}</td>
-      <td><div class="acts"><button class="ghost sm" data-edit="${esc(e.id)}">Sửa</button>
+      <td class="only-ops"><div class="acts"><button class="ghost sm" data-edit="${esc(e.id)}">Sửa</button>
       <button class="ghost sm" data-act="${e.active ? 0 : 1}" data-id="${esc(e.id)}">${e.active ? "Tạm nghỉ" : "Đi làm lại"}</button>
       <button class="ghost sm" data-reset="${esc(e.id)}">Đặt lại PIN</button>
-      <button class="ghost sm danger" data-del="${esc(e.id)}">Xoá</button></div></td></tr>`).join("")
+      <button class="ghost sm danger only-owner" data-del="${esc(e.id)}">Xoá</button></div></td></tr>`).join("")
       : `<tr><td colspan="6" class="mute">Quán này chưa có nhân viên.</td></tr>`) + `</tbody>`;
 }
 $("sAdd").onclick = async () => {
@@ -810,8 +881,8 @@ $("sList").addEventListener("click", async (e) => {
     const emp = staffCache.find((x) => x.id === ed.dataset.edit); if (!emp) return;
     const tr = ed.closest("tr"); tr.classList.add("edit");
     tr.innerHTML = `<td><input data-f="name" value="${esc(emp.full_name)}" maxlength="80"></td><td><input data-f="role" value="${esc(emp.role || "")}" maxlength="40"></td>
-      <td><select data-f="type"><option value="full" ${emp.employment_type === "full" ? "selected" : ""}>Full time</option><option value="part" ${emp.employment_type === "part" ? "selected" : ""}>Part time</option></select></td>
-      <td><input data-f="money" data-money inputmode="numeric" placeholder="${emp.employment_type === "part" ? "Lương giờ" : "Lương tháng"}" value="${vnd(emp.employment_type === "part" ? emp.hourly_rate : emp.monthly_salary)}"></td>
+      <td>${me.role === "manager" ? typeTag(emp.employment_type) + `<input type="hidden" data-f="type" value="${emp.employment_type}">` : ""}<select data-f="type" class="no-mgr"><option value="full" ${emp.employment_type === "full" ? "selected" : ""}>Full time</option><option value="part" ${emp.employment_type === "part" ? "selected" : ""}>Part time</option></select></td>
+      <td class="no-mgr"><input data-f="money" data-money inputmode="numeric" placeholder="${emp.employment_type === "part" ? "Lương giờ" : "Lương tháng"}" value="${vnd(emp.employment_type === "part" ? emp.hourly_rate : emp.monthly_salary)}"></td>
       <td colspan="2"><div class="acts"><button class="pri sm" data-save-emp="${esc(emp.id)}">Lưu</button><button class="ghost sm" data-cancel>Huỷ</button></div></td>`;
     tr.querySelector('[data-f="type"]').onchange = (ev) => { tr.querySelector('[data-f="money"]').placeholder = ev.target.value === "part" ? "Lương giờ" : "Lương tháng"; };
     return;
@@ -856,7 +927,7 @@ $("sList").addEventListener("click", async (e) => {
 });
 
 /* ---- Cài đặt ---- */
-async function loadSettings() { loadDevices(); renderBranches(); }
+async function loadSettings() { if (can.ops()) loadDevices(); if (can.owner()) renderBranches(); }
 function uaLabel(ua) {
   if (!ua) return "";
   const dev = /iPad/.test(ua) ? "iPad" : /iPhone/.test(ua) ? "iPhone"
@@ -918,7 +989,7 @@ $("bList").addEventListener("click", async (e) => {
   }
   const s = e.target.closest("[data-rn-save]");
   if (s) {
-    const j = await call("admin.renameBranch", { mpin, branch_id: Number(s.dataset.rnSave), name: s.parentElement.querySelector("input").value });
+    const j = await call("admin.renameBranch", { session, branch_id: Number(s.dataset.rnSave), name: s.parentElement.querySelector("input").value });
     $("bMsg").textContent = j.ok ? "Đã đổi tên." : errText(j, "Không đổi được.");
     await loadBranches(); renderBranches();
   }
@@ -932,13 +1003,128 @@ $("bAdd").onclick = async () => {
 $("pinChange").onclick = async () => {
   const v = $("newPin").value.trim();
   if (!/^\d{6}$/.test(v)) return ($("pMsg").textContent = "PIN phải đủ 6 chữ số.");
-  const j = await admin("admin.changePin", { newPin: v });
-  if (j.ok) { mpin = v; $("newPin").value = ""; $("pMsg").textContent = "Đã đổi PIN quản lý."; } else $("pMsg").textContent = errText(j, "Không đổi được.");
+  const j = await admin("admin.changeMyPin", { pin: v });
+  if (j.ok) { $("newPin").value = ""; $("pMsg").textContent = "Đã đổi PIN. Lần sau đăng nhập bằng PIN mới."; session = null; sess.del(); setTimeout(() => logout("Đã đổi PIN, đăng nhập lại bằng PIN mới."), 1500); }
+  else $("pMsg").textContent = errText(j, "Không đổi được.");
 };
 
+/* ---- Tài khoản ---- */
+let accCache = [];
+const brName = (id) => branches.find((b) => b.id === id)?.name || "";
+const brOpts = (sel) => branches.map((b) => `<option value="${b.id}" ${b.id === sel ? "selected" : ""}>${esc(b.name)}</option>`).join("");
+$("aRole").onchange = () => $("aBrWrap").classList.toggle("hidden", $("aRole").value !== "manager");
+async function loadAccounts() {
+  $("aBranch").innerHTML = brOpts(branchId);
+  $("aBrWrap").classList.toggle("hidden", $("aRole").value !== "manager");
+  const j = await admin("admin.accounts");
+  if (!j.ok) { $("aList").innerHTML = `<tr><td class="mute">${esc(errText(j, "Không tải được."))}</td></tr>`; return; }
+  accCache = j.accounts;
+  $("aList").innerHTML = `<thead><tr><th>Tên</th><th>Vai trò</th><th>Quán</th><th>Trạng thái</th><th>Đăng nhập gần nhất</th><th></th></tr></thead><tbody>` +
+    j.accounts.map((x) => `<tr data-acc="${esc(x.id)}"><td><b>${esc(x.name)}</b>${x.id === j.me ? ` <span class="k man">bạn</span>` : ""}</td><td>${ROLE[x.role]}</td>
+      <td>${x.role === "manager" ? esc(brName(x.branch_id)) : `<span class="mute">Tất cả</span>`}</td>
+      <td>${x.active ? "Đang dùng" : `<span class="mute">Đã khoá</span>`}</td><td>${x.last_login ? when(x.last_login) : "Chưa"}</td>
+      <td><div class="acts"><button class="ghost sm" data-aedit="${esc(x.id)}">Sửa</button><button class="ghost sm" data-apin="${esc(x.id)}">Đặt PIN</button></div></td></tr>`).join("") + `</tbody>`;
+}
+$("aAdd").onclick = async () => {
+  const name = $("aName").value.trim(), role = $("aRole").value, pin = $("aPin").value.trim();
+  if (name.length < 2) return ($("aMsg").textContent = "Nhập tên.");
+  if (!/^\d{6}$/.test(pin)) return ($("aMsg").textContent = "PIN phải đủ 6 chữ số.");
+  const j = await admin("admin.accountAdd", { name, role, pin, for_branch: Number($("aBranch").value) });
+  if (!j.ok) return ($("aMsg").textContent = errText(j, "Không thêm được."));
+  $("aMsg").textContent = `Đã thêm ${name} (${ROLE[role]}). Đưa PIN riêng cho người đó.`;
+  $("aName").value = ""; $("aPin").value = ""; loadAccounts();
+};
+$("aList").addEventListener("click", async (e) => {
+  const ed = e.target.closest("[data-aedit]");
+  if (ed) {
+    const x = accCache.find((y) => y.id === ed.dataset.aedit), tr = ed.closest("tr");
+    tr.classList.add("edit");
+    tr.innerHTML = `<td><input data-af="name" value="${esc(x.name)}" maxlength="60"></td>
+      <td><select data-af="role">${Object.entries(ROLE).map(([k, v]) => `<option value="${k}" ${k === x.role ? "selected" : ""}>${v}</option>`).join("")}</select></td>
+      <td><select data-af="branch">${brOpts(x.branch_id ?? branchId)}</select></td>
+      <td><select data-af="active"><option value="1" ${x.active ? "selected" : ""}>Đang dùng</option><option value="0" ${x.active ? "" : "selected"}>Khoá</option></select></td>
+      <td colspan="2"><div class="acts"><button class="pri sm" data-asave="${esc(x.id)}">Lưu</button><button class="ghost sm" data-acancel>Huỷ</button></div></td>`;
+    return;
+  }
+  if (e.target.closest("[data-acancel]")) return loadAccounts();
+  const sv = e.target.closest("[data-asave]");
+  if (sv) {
+    const tr = sv.closest("tr"), f = (k) => tr.querySelector(`[data-af="${k}"]`).value;
+    const j = await admin("admin.accountUpdate", { id: sv.dataset.asave, name: f("name"), role: f("role"), for_branch: Number(f("branch")), active: f("active") === "1" });
+    $("aMsg").textContent = j.ok ? "Đã lưu." : errText(j, "Không lưu được."); loadAccounts(); return;
+  }
+  const pn = e.target.closest("[data-apin]");
+  if (pn) {
+    const td = pn.closest("td");
+    td.innerHTML = `<div class="acts"><input inputmode="numeric" maxlength="6" placeholder="PIN mới 6 số" style="max-width:150px"><button class="pri sm" data-apsave="${esc(pn.dataset.apin)}">Lưu PIN</button><button class="ghost sm" data-acancel>Huỷ</button></div>`;
+    td.querySelector("input").focus(); return;
+  }
+  const ps = e.target.closest("[data-apsave]");
+  if (ps) {
+    const v = ps.parentElement.querySelector("input").value.trim();
+    if (!/^\d{6}$/.test(v)) { $("aMsg").textContent = "PIN phải đủ 6 chữ số."; return; }
+    const j = await admin("admin.accountPin", { id: ps.dataset.apsave, pin: v });
+    $("aMsg").textContent = j.ok ? "Đã đặt PIN mới. Người đó phải đăng nhập lại." : errText(j, "Không đặt được."); loadAccounts();
+  }
+});
+
+/* ---- Nhật ký ---- */
+const ACT = {
+  login: "Đăng nhập", change_my_pin: "Đổi PIN của mình", add_branch: "Thêm quán", rename_branch: "Đổi tên quán",
+  account_add: "Thêm tài khoản", account_update: "Sửa tài khoản", account_pin_reset: "Đặt PIN tài khoản",
+  employee_add: "Thêm nhân viên", employee_update: "Sửa nhân viên", employee_pause: "Cho tạm nghỉ", employee_resume: "Cho đi làm lại",
+  employee_delete: "Xoá nhân viên", employee_pin_reset: "Đặt lại PIN nhân viên",
+  device_register: "Đăng ký máy", device_rename: "Đổi tên máy", device_revoke: "Thu hồi máy",
+  punch_void: "Huỷ lượt chấm", punch_restore: "Khôi phục lượt chấm", manual_out: "Nhập giờ ra",
+  schedule_set: "Sửa lịch ca", schedule_off: "Cho nghỉ (lịch ca)", payroll_lock: "Chốt lương", payroll_unlock: "Mở khoá lương",
+};
+function logDetail(x) {
+  const d = x.detail || {};
+  switch (x.action) {
+    case "employee_update": {
+      const b = d.before || {}, a = d.after || {}, out = [];
+      if (a.full_name && a.full_name !== b.full_name) out.push(`tên: ${b.full_name} → ${a.full_name}`);
+      if ("role" in a && (a.role || "") !== (b.role || "")) out.push(`vị trí: ${b.role || "—"} → ${a.role || "—"}`);
+      if (a.employment_type && a.employment_type !== b.employment_type) out.push(`loại: ${TYPE[b.employment_type]} → ${TYPE[a.employment_type]}`);
+      if ("monthly_salary" in a && a.monthly_salary !== b.monthly_salary) out.push(`lương tháng: ${vnd(b.monthly_salary) || "—"} → ${vnd(a.monthly_salary) || "—"}`);
+      if ("hourly_rate" in a && a.hourly_rate !== b.hourly_rate) out.push(`lương giờ: ${vnd(b.hourly_rate) || "—"} → ${vnd(a.hourly_rate) || "—"}`);
+      return out.join("; ") || "không đổi";
+    }
+    case "manual_out": return `vào ${when(d.in_at)}, ra ${when(d.out_at)}`;
+    case "punch_void": case "punch_restore": return `${d.kind === "in" ? "vào" : "ra"} ${when(d.at)}`;
+    case "schedule_set": return `${dmy(d.date)} ${hhmm(d.start)}–${hhmm(d.end)}`;
+    case "schedule_off": return dmy(d.date);
+    case "payroll_lock": return `tổng ${vnd(d.total)} đ, công chuẩn ${d.std_days}`;
+    case "account_add": case "account_update": return `${ROLE[d.role] || ""}${d.branch ? ` · ${brName(d.branch)}` : ""}${d.active === false ? " · khoá" : ""}`;
+    case "login": case "device_register": return d.ip ? `IP ${d.ip}` : "";
+    case "employee_add": return `${TYPE[d.type] || ""}${d.salary ? ` · ${vnd(d.salary)}` : ""}`;
+    default: return "";
+  }
+}
+$("lReload").onclick = () => loadLog();
+$("lBranch").onchange = () => loadLog();
+async function loadLog() {
+  if (!$("lBranch").options.length) $("lBranch").innerHTML = `<option value="0">Tất cả</option>` + brOpts(-1);
+  $("lList").innerHTML = `<tr><td class="mute">Đang tải…</td></tr>`;
+  const j = await admin("admin.audit", { branch_id: Number($("lBranch").value) || 0 });
+  if (!j.ok) { $("lList").innerHTML = `<tr><td class="mute">${esc(errText(j, "Không tải được."))}</td></tr>`; return; }
+  $("lList").innerHTML = `<thead><tr><th>Thời gian</th><th>Người làm</th><th>Quán</th><th>Thao tác</th><th>Đối tượng</th><th>Chi tiết</th></tr></thead><tbody>` +
+    (j.entries.length ? j.entries.map((x) => `<tr><td style="white-space:nowrap">${when(x.at)}</td><td>${esc(x.account_name)}</td><td>${esc(brName(x.branch_id))}</td>
+      <td>${esc(ACT[x.action] || x.action)}</td><td>${esc(x.target || "")}</td><td class="mute">${esc(logDetail(x))}</td></tr>`).join("")
+      : `<tr><td colspan="6" class="mute">Chưa có thao tác nào.</td></tr>`) + `</tbody>`;
+}
+
 /* ---- Điều hướng ---- */
-function route() {
-  if (location.hash === "#quan-ly") { if (mpin) show("vAdmin"); else { show("vLogin"); $("mpin").focus(); } return; }
+async function route() {
+  if (location.hash === "#quan-ly") {
+    if (me) { show("vAdmin"); return; }
+    if (session) {
+      const j = await call("admin.me", { session });
+      if (j.ok) { me = j.account; if (me.role === "manager") branchId = me.branch_id; return enterAdmin(); }
+      session = null; sess.del();
+    }
+    show("vLogin"); $("mpin").focus(); return;
+  }
   loadKiosk();
 }
 window.addEventListener("hashchange", route);

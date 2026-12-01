@@ -257,74 +257,191 @@ async function payroll(branch: number, ym: string, stdIn: unknown) {
     rates: { ot: OT_RATE, offday: OFFDAY_RATE, night_extra: NIGHT_EXTRA, ot_block: OT_BLOCK } };
 }
 
-async function admin(action: string, b: any) {
-  const auth = await rpc<string>("check_manager", { p_pin: typeof b.mpin === "string" ? b.mpin : "" });
-  if (auth !== "ok") return json({ ok: false, error: auth }, 401);
+// ---------- Phân quyền ----------
+type Role = "owner" | "accountant" | "manager";
+type Acct = { id: string; name: string; role: Role; branch_id: number | null };
+const ALL: Role[] = ["owner", "accountant", "manager"];
+const OWNER: Role[] = ["owner"];
+const OPS: Role[] = ["owner", "manager"];
+const PAY: Role[] = ["owner", "accountant"];
 
-  // Thao tác không gắn với quán
-  switch (action) {
-    case "admin.login":
-      return json({ ok: true });
-    case "admin.changePin":
-      await rpc("set_manager_pin", { p_new: String(b.newPin ?? "") });
-      return json({ ok: true });
-    case "admin.branches": {
-      const { data, error } = await db.from("branches").select("id, name, created_at").order("id");
-      if (error) throw error;
-      const { data: emps } = await db.from("employees").select("branch_id").is("deleted_at", null).eq("active", true);
-      const count: Record<number, number> = {};
-      for (const e of emps ?? []) count[e.branch_id] = (count[e.branch_id] ?? 0) + 1;
-      return json({ ok: true, branches: (data ?? []).map((x: any) => ({ ...x, staff: count[x.id] ?? 0 })) });
-    }
-    case "admin.addBranch": {
-      const name = String(b.name ?? "").trim();
-      if (name.length < 2 || name.length > 60) throw new UserError("Tên quán từ 2 đến 60 ký tự");
-      const { data, error } = await db.from("branches").insert({ name }).select("id").single();
-      if (error) throw new UserError(error.code === "23505" ? "Tên quán đã có" : error.message);
-      return json({ ok: true, id: data.id });
-    }
-    case "admin.renameBranch": {
-      const id = await branchOf(b);
-      const name = String(b.name ?? "").trim();
-      if (name.length < 2 || name.length > 60) throw new UserError("Tên quán từ 2 đến 60 ký tự");
-      const { error } = await db.from("branches").update({ name }).eq("id", id);
-      if (error) throw new UserError(error.code === "23505" ? "Tên quán đã có" : error.message);
-      return json({ ok: true });
+// Thao tác không gắn với quán
+const GLOBAL: Record<string, Role[]> = {
+  "admin.me": ALL, "admin.logout": ALL, "admin.changeMyPin": ALL, "admin.branches": ALL,
+  "admin.addBranch": OWNER, "admin.renameBranch": OWNER,
+  "admin.accounts": OWNER, "admin.accountAdd": OWNER, "admin.accountUpdate": OWNER, "admin.accountPin": OWNER,
+  "admin.audit": OWNER,
+};
+// Thao tác theo quán (Quản lý quán luôn bị khoá vào quán của mình)
+const SCOPED: Record<string, Role[]> = {
+  "admin.employees": ALL, "admin.addEmployee": OPS, "admin.updateEmployee": OPS, "admin.setActive": OPS,
+  "admin.deleteEmployee": OWNER, "admin.resetPin": OPS,
+  "admin.registerDevice": OPS, "admin.devices": OPS, "admin.renameDevice": OPS, "admin.revokeDevice": OPS,
+  "admin.feed": ALL, "admin.voidPunch": OPS, "admin.report": ALL, "admin.manualOut": OPS,
+  "admin.schedule": ALL, "admin.scheduleSet": OPS,
+  "admin.payroll": PAY, "admin.payrollLock": PAY, "admin.payrollUnlock": OWNER,
+};
+
+async function audit(a: Acct, branch: number | null, action: string, target: string | null, detail: unknown = null) {
+  await db.from("audit_log").insert({ account_id: a.id, account_name: a.name, branch_id: branch, action, target, detail });
+}
+
+async function assertOpen(branch: number, ymd: string) {
+  const { data } = await db.from("payroll_locks").select("month").eq("branch_id", branch).eq("month", ymd.slice(0, 7)).maybeSingle();
+  if (data) throw new UserError(`Tháng ${ymd.slice(5, 7)}/${ymd.slice(0, 4)} đã chốt lương, không sửa được. Chủ phải mở khoá trước.`);
+}
+
+async function empName(id: string) {
+  const { data } = await db.from("employees").select("full_name").eq("id", id).maybeSingle();
+  return data?.full_name ?? id;
+}
+
+async function admin(action: string, b: any) {
+  if (action === "admin.login") {
+    const r = await rpc<any>("admin_login", { p_pin: typeof b.pin === "string" ? b.pin : "", p_ip: b._ip });
+    return json(r, r.ok ? 200 : 401);
+  }
+
+  const rows = await rpc<Acct[]>("admin_session", { p_token: typeof b.session === "string" ? b.session : "" });
+  const a = rows?.[0];
+  if (!a) return json({ ok: false, error: "session" }, 401);
+
+  // ----- Không gắn quán -----
+  if (action in GLOBAL) {
+    if (!GLOBAL[action].includes(a.role)) return json({ ok: false, error: "forbidden" }, 403);
+    switch (action) {
+      case "admin.me":
+        return json({ ok: true, account: a });
+      case "admin.logout":
+        await rpc("admin_logout", { p_token: b.session });
+        return json({ ok: true });
+      case "admin.changeMyPin":
+        await rpc("account_set_pin", { p_id: a.id, p_pin: String(b.pin ?? "") });
+        await audit(a, a.branch_id, "change_my_pin", a.name);
+        return json({ ok: true });
+      case "admin.branches": {
+        let q = db.from("branches").select("id, name, created_at").order("id");
+        if (a.role === "manager") q = q.eq("id", a.branch_id!);
+        const { data, error } = await q;
+        if (error) throw error;
+        const { data: emps } = await db.from("employees").select("branch_id").is("deleted_at", null).eq("active", true);
+        const count: Record<number, number> = {};
+        for (const e of emps ?? []) count[e.branch_id] = (count[e.branch_id] ?? 0) + 1;
+        return json({ ok: true, branches: (data ?? []).map((x: any) => ({ ...x, staff: count[x.id] ?? 0 })) });
+      }
+      case "admin.addBranch": {
+        const name = String(b.name ?? "").trim();
+        if (name.length < 2 || name.length > 60) throw new UserError("Tên quán từ 2 đến 60 ký tự");
+        const { data, error } = await db.from("branches").insert({ name }).select("id").single();
+        if (error) throw new UserError(error.code === "23505" ? "Tên quán đã có" : error.message);
+        await audit(a, data.id, "add_branch", name);
+        return json({ ok: true, id: data.id });
+      }
+      case "admin.renameBranch": {
+        const id = await branchOf(b);
+        const name = String(b.name ?? "").trim();
+        if (name.length < 2 || name.length > 60) throw new UserError("Tên quán từ 2 đến 60 ký tự");
+        const { error } = await db.from("branches").update({ name }).eq("id", id);
+        if (error) throw new UserError(error.code === "23505" ? "Tên quán đã có" : error.message);
+        await audit(a, id, "rename_branch", name);
+        return json({ ok: true });
+      }
+      case "admin.accounts": {
+        const { data, error } = await db.from("admin_accounts")
+          .select("id, name, role, branch_id, active, created_at, last_login").order("active", { ascending: false }).order("role").order("name");
+        if (error) throw error;
+        return json({ ok: true, accounts: data, me: a.id });
+      }
+      case "admin.accountAdd": {
+        const role = String(b.role) as Role;
+        const name = String(b.name ?? "").trim();
+        if (name.length < 2 || name.length > 60) throw new UserError("Tên từ 2 đến 60 ký tự");
+        const branch = role === "manager" ? await branchOf({ branch_id: b.for_branch }) : null;
+        const id = await rpc<string>("account_create", { p_name: name, p_role: role, p_branch: branch, p_pin: String(b.pin ?? "") });
+        await audit(a, branch, "account_add", name, { role, branch });
+        return json({ ok: true, id });
+      }
+      case "admin.accountUpdate": {
+        if (!isUuid(b.id)) throw new UserError("Thiếu tài khoản");
+        const role = String(b.role) as Role;
+        if (!ALL.includes(role)) throw new UserError("Vai trò không hợp lệ");
+        const name = String(b.name ?? "").trim();
+        if (name.length < 2 || name.length > 60) throw new UserError("Tên từ 2 đến 60 ký tự");
+        const branch = role === "manager" ? await branchOf({ branch_id: b.for_branch }) : null;
+        const active = b.active !== false;
+        // Luôn phải còn ít nhất 1 Chủ đang hoạt động
+        if (role !== "owner" || !active) {
+          const { count } = await db.from("admin_accounts").select("id", { count: "exact", head: true })
+            .eq("role", "owner").eq("active", true).neq("id", b.id);
+          if (!count) throw new UserError("Phải còn ít nhất 1 tài khoản Chủ đang hoạt động");
+        }
+        const { error } = await db.from("admin_accounts").update({ name, role, branch_id: branch, active }).eq("id", b.id);
+        if (error) throw error;
+        if (!active) await db.from("admin_sessions").delete().eq("account_id", b.id);
+        await audit(a, branch, "account_update", name, { role, branch, active });
+        return json({ ok: true });
+      }
+      case "admin.accountPin": {
+        if (!isUuid(b.id)) throw new UserError("Thiếu tài khoản");
+        await rpc("account_set_pin", { p_id: b.id, p_pin: String(b.pin ?? "") });
+        const { data } = await db.from("admin_accounts").select("name").eq("id", b.id).maybeSingle();
+        await audit(a, null, "account_pin_reset", data?.name ?? b.id);
+        return json({ ok: true });
+      }
+      case "admin.audit": {
+        let q = db.from("audit_log").select("at, account_name, branch_id, action, target, detail").order("at", { ascending: false }).limit(300);
+        if (Number(b.branch_id) > 0) q = q.eq("branch_id", Number(b.branch_id));
+        const { data, error } = await q;
+        if (error) throw error;
+        return json({ ok: true, entries: data });
+      }
     }
   }
 
-  // Thao tác theo quán
-  const branch = await branchOf(b);
+  // ----- Theo quán -----
+  if (!(action in SCOPED)) return json({ ok: false, error: "action" }, 400);
+  if (!SCOPED[action].includes(a.role)) return json({ ok: false, error: "forbidden" }, 403);
+  const branch = a.role === "manager" ? a.branch_id! : await branchOf(b);
+  const isMgr = a.role === "manager";
+
   switch (action) {
     case "admin.employees": {
-      const { data, error } = await db.from("employees")
-        .select("id, full_name, role, active, employment_type, monthly_salary, hourly_rate, created_at")
-        .eq("branch_id", branch).is("deleted_at", null)
-        .order("active", { ascending: false }).order("full_name");
+      const cols = isMgr ? "id, full_name, role, active, employment_type, created_at"
+        : "id, full_name, role, active, employment_type, monthly_salary, hourly_rate, created_at";
+      const { data, error } = await db.from("employees").select(cols)
+        .eq("branch_id", branch).is("deleted_at", null).order("active", { ascending: false }).order("full_name");
       if (error) throw error;
       return json({ ok: true, employees: data });
     }
 
     case "admin.addEmployee": {
       const type = b.type === "part" ? "part" : "full";
+      const name = String(b.name ?? "");
       const id = await rpc<string>("add_employee", {
-        p_branch: branch, p_name: String(b.name ?? ""), p_role: String(b.role ?? ""), p_pin: String(b.pin ?? ""),
-        p_type: type, p_salary: type === "full" ? money(b.salary) : null, p_rate: type === "part" ? money(b.rate) : null,
+        p_branch: branch, p_name: name, p_role: String(b.role ?? ""), p_pin: String(b.pin ?? ""), p_type: type,
+        p_salary: !isMgr && type === "full" ? money(b.salary) : null, p_rate: !isMgr && type === "part" ? money(b.rate) : null,
       });
+      await audit(a, branch, "employee_add", name.trim(), { type, salary: isMgr ? null : money(type === "full" ? b.salary : b.rate) });
       return json({ ok: true, id });
     }
 
     case "admin.updateEmployee": {
       if (!isUuid(b.id)) throw new UserError("Thiếu nhân viên");
-      const type = b.type === "part" ? "part" : "full";
       const name = String(b.name ?? "").trim();
       if (name.length < 2 || name.length > 80) throw new UserError("Họ tên từ 2 đến 80 ký tự");
-      const { error } = await db.from("employees").update({
-        full_name: name, role: String(b.role ?? "").trim() || null, employment_type: type,
-        monthly_salary: type === "full" ? money(b.salary) : null,
-        hourly_rate: type === "part" ? money(b.rate) : null,
-      }).eq("id", b.id).eq("branch_id", branch).is("deleted_at", null);
+      const { data: before } = await db.from("employees").select("full_name, role, employment_type, monthly_salary, hourly_rate")
+        .eq("id", b.id).eq("branch_id", branch).is("deleted_at", null).maybeSingle();
+      if (!before) throw new UserError("Không tìm thấy nhân viên");
+      const patch: Record<string, unknown> = { full_name: name, role: String(b.role ?? "").trim() || null };
+      if (!isMgr) {
+        const type = b.type === "part" ? "part" : "full";
+        patch.employment_type = type;
+        patch.monthly_salary = type === "full" ? money(b.salary) : null;
+        patch.hourly_rate = type === "part" ? money(b.rate) : null;
+      }
+      const { error } = await db.from("employees").update(patch).eq("id", b.id).eq("branch_id", branch);
       if (error) throw error;
+      await audit(a, branch, "employee_update", name, { before, after: patch });
       return json({ ok: true });
     }
 
@@ -332,26 +449,31 @@ async function admin(action: string, b: any) {
       if (!isUuid(b.id)) throw new UserError("Thiếu nhân viên");
       const { error } = await db.from("employees").update({ active: !!b.active }).eq("id", b.id).eq("branch_id", branch);
       if (error) throw error;
+      await audit(a, branch, b.active ? "employee_resume" : "employee_pause", await empName(b.id));
       return json({ ok: true });
     }
 
     case "admin.deleteEmployee": {
       if (!isUuid(b.id)) throw new UserError("Thiếu nhân viên");
+      const name = await empName(b.id);
       const result = await rpc<string>("delete_employee", { p_branch: branch, p_id: b.id });
+      await audit(a, branch, "employee_delete", name, { result });
       return json({ ok: true, result });
     }
 
     case "admin.resetPin": {
       if (!isUuid(b.id)) throw new UserError("Thiếu nhân viên");
-      const { data } = await db.from("employees").select("id").eq("id", b.id).eq("branch_id", branch).maybeSingle();
+      const { data } = await db.from("employees").select("id, full_name").eq("id", b.id).eq("branch_id", branch).maybeSingle();
       if (!data) throw new UserError("Không tìm thấy nhân viên");
       await rpc("reset_employee_pin", { p_id: b.id, p_pin: String(b.pin ?? "") });
+      await audit(a, branch, "employee_pin_reset", data.full_name);
       return json({ ok: true });
     }
 
     case "admin.registerDevice": {
       const name = String(b.name ?? "").trim() || "Máy chấm công";
       const token = await rpc<string>("register_device", { p_branch: branch, p_name: name.slice(0, 60), p_ip: b._ip, p_ua: b._ua });
+      await audit(a, branch, "device_register", name, { ip: b._ip });
       return json({ ok: true, token });
     }
 
@@ -367,12 +489,13 @@ async function admin(action: string, b: any) {
       if (name.length < 2 || name.length > 60) throw new UserError("Tên máy từ 2 đến 60 ký tự");
       const { error } = await db.from("kiosk_devices").update({ name }).eq("id", b.id).eq("branch_id", branch);
       if (error) throw error;
+      await audit(a, branch, "device_rename", name);
       return json({ ok: true });
     }
 
     case "admin.revokeDevice": {
-      const { error } = await db.from("kiosk_devices").update({ active: false }).eq("id", b.id).eq("branch_id", branch);
-      if (error) throw error;
+      const { data } = await db.from("kiosk_devices").update({ active: false }).eq("id", b.id).eq("branch_id", branch).select("name").maybeSingle();
+      await audit(a, branch, "device_revoke", data?.name ?? String(b.id));
       return json({ ok: true });
     }
 
@@ -398,15 +521,32 @@ async function admin(action: string, b: any) {
       });
     }
 
-    case "admin.report": {
-      if (!isYmd(b.from) || !isYmd(b.to)) throw new UserError("Chọn khoảng ngày");
-      const rows = await rpc<any[]>("shift_report", { p_branch: branch, p_from: b.from, p_to: b.to });
-      return json({ ok: true, shifts: rows });
+    case "admin.voidPunch": {
+      const { data: p } = await db.from("punches").select("id, at, kind, employees(full_name)").eq("id", b.id).eq("branch_id", branch).maybeSingle();
+      if (!p) throw new UserError("Không tìm thấy lượt chấm");
+      await assertOpen(branch, localDate(new Date(p.at)));
+      const { error } = await db.from("punches").update({ voided: !!b.voided }).eq("id", b.id).eq("branch_id", branch);
+      if (error) throw error;
+      await audit(a, branch, b.voided ? "punch_void" : "punch_restore", (p as any).employees?.full_name ?? "", { at: p.at, kind: p.kind });
+      return json({ ok: true });
     }
 
-    case "admin.payroll": {
-      if (!isYm(b.month)) throw new UserError("Chọn tháng");
-      return json(await payroll(branch, b.month, b.std_days));
+    case "admin.report": {
+      if (!isYmd(b.from) || !isYmd(b.to)) throw new UserError("Chọn khoảng ngày");
+      const r = await rpc<any[]>("shift_report", { p_branch: branch, p_from: b.from, p_to: b.to });
+      return json({ ok: true, shifts: r });
+    }
+
+    case "admin.manualOut": {
+      const inId = Number(b.in_punch);
+      const at = new Date(String(b.at ?? ""));
+      if (!Number.isInteger(inId) || isNaN(at.getTime())) throw new UserError("Thiếu giờ ra");
+      const { data: p } = await db.from("punches").select("at, employees(full_name)").eq("id", inId).eq("branch_id", branch).maybeSingle();
+      if (!p) throw new UserError("Không tìm thấy lượt vào ca");
+      await assertOpen(branch, localDate(new Date(p.at)));
+      const id = await rpc<number>("manual_out", { p_branch: branch, p_in_punch: inId, p_at: at.toISOString() });
+      await audit(a, branch, "manual_out", (p as any).employees?.full_name ?? "", { in_at: p.at, out_at: at.toISOString() });
+      return json({ ok: true, id });
     }
 
     case "admin.schedule": {
@@ -417,14 +557,14 @@ async function admin(action: string, b: any) {
         .select("id, full_name, role, employment_type").eq("branch_id", branch).eq("active", true).is("deleted_at", null)
         .order("employment_type").order("full_name");
       if (error) throw error;
-      const { data: rows, error: e2 } = await db.from("schedules")
+      const { data: rs, error: e2 } = await db.from("schedules")
         .select("employee_id, work_date, start_min, end_min, set_by").eq("branch_id", branch).eq("week_start", week);
       if (e2) throw e2;
       return json({
         ok: true, week_start: week, target_week: target.week_start, deadline: target.deadline,
         employees: (emps ?? []).map((e: any) => ({
           id: e.id, name: e.full_name, role: e.role, type: e.employment_type,
-          days: (rows ?? []).filter((r: any) => r.employee_id === e.id)
+          days: (rs ?? []).filter((r: any) => r.employee_id === e.id)
             .map((r: any) => ({ date: r.work_date, start: r.start_min, end: r.end_min, by: r.set_by })),
         })),
       });
@@ -432,11 +572,13 @@ async function admin(action: string, b: any) {
 
     case "admin.scheduleSet": {
       if (!isUuid(b.employee_id) || !isYmd(b.date)) throw new UserError("Thiếu nhân viên hoặc ngày");
-      const { data: emp } = await db.from("employees").select("id").eq("id", b.employee_id).eq("branch_id", branch).maybeSingle();
+      const { data: emp } = await db.from("employees").select("id, full_name").eq("id", b.employee_id).eq("branch_id", branch).maybeSingle();
       if (!emp) throw new UserError("Không tìm thấy nhân viên");
+      await assertOpen(branch, b.date);
       if (b.off) {
         const { error } = await db.from("schedules").delete().eq("employee_id", b.employee_id).eq("work_date", b.date);
         if (error) throw error;
+        await audit(a, branch, "schedule_off", emp.full_name, { date: b.date });
         return json({ ok: true });
       }
       const s = Number(b.start), e = Number(b.end);
@@ -446,20 +588,31 @@ async function admin(action: string, b: any) {
         start_min: s, end_min: e, set_by: "manager", updated_at: new Date().toISOString(),
       });
       if (error) throw error;
+      await audit(a, branch, "schedule_set", emp.full_name, { date: b.date, start: s, end: e });
       return json({ ok: true });
     }
 
-    case "admin.manualOut": {
-      const inId = Number(b.in_punch);
-      const at = new Date(String(b.at ?? ""));
-      if (!Number.isInteger(inId) || isNaN(at.getTime())) throw new UserError("Thiếu giờ ra");
-      const id = await rpc<number>("manual_out", { p_branch: branch, p_in_punch: inId, p_at: at.toISOString() });
-      return json({ ok: true, id });
+    case "admin.payroll": {
+      if (!isYm(b.month)) throw new UserError("Chọn tháng");
+      const { data: lk } = await db.from("payroll_locks").select("locked_at, locked_by_name, snapshot").eq("branch_id", branch).eq("month", b.month).maybeSingle();
+      if (lk) return json({ ...lk.snapshot, locked: { at: lk.locked_at, by: lk.locked_by_name } });
+      return json({ ...(await payroll(branch, b.month, b.std_days)), locked: null });
     }
 
-    case "admin.voidPunch": {
-      const { error } = await db.from("punches").update({ voided: !!b.voided }).eq("id", b.id).eq("branch_id", branch);
+    case "admin.payrollLock": {
+      if (!isYm(b.month)) throw new UserError("Chọn tháng");
+      const snap = await payroll(branch, b.month, b.std_days);
+      const { error } = await db.from("payroll_locks").insert({ branch_id: branch, month: b.month, locked_by: a.id, locked_by_name: a.name, snapshot: snap });
+      if (error) throw new UserError(error.code === "23505" ? "Tháng này đã chốt rồi" : error.message);
+      await audit(a, branch, "payroll_lock", b.month, { total: snap.total, std_days: snap.std_days });
+      return json({ ok: true });
+    }
+
+    case "admin.payrollUnlock": {
+      if (!isYm(b.month)) throw new UserError("Chọn tháng");
+      const { error } = await db.from("payroll_locks").delete().eq("branch_id", branch).eq("month", b.month);
       if (error) throw error;
+      await audit(a, branch, "payroll_unlock", b.month);
       return json({ ok: true });
     }
   }
