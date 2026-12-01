@@ -85,6 +85,33 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
 .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .edit td{background:var(--deep)}
 .big-total{font-size:clamp(28px,4vw,40px);font-weight:800;font-variant-numeric:tabular-nums}
+/* chế độ kiosk + đăng ký ca */
+.modes{display:inline-flex;background:var(--deep);border:1px solid var(--line);border-radius:16px;padding:4px;gap:4px;margin:0 0 14px}
+.modes button{background:transparent;min-height:52px;font-size:17px;font-weight:600;padding:8px 22px;border-radius:12px;color:var(--mute)}
+.modes button.on{background:var(--ink);color:var(--bg)}
+.pad.nocam{grid-template-columns:1fr;width:min(460px,100%)}.pad.nocam .cam{display:none}
+.sch{background:var(--panel);border-radius:22px;padding:20px;width:min(980px,100%);max-height:94vh;overflow:auto}
+.sch h2{font-size:24px;margin:0}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:16px 0}
+.dc{background:var(--deep);border:2px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center;min-height:118px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.dc .d1{font-weight:600}.dc .d2{color:var(--mute);font-size:14px}
+.dc .st{font-weight:800;font-size:15px;margin-top:4px}
+.dc.work{border-color:var(--ok)}.dc.work .st{color:#8fe0b0}
+.dc.off{border-color:var(--warn);background:#3a2a0d}.dc.off .st{color:var(--warn)}
+.dc.taken{opacity:.5}.dc.taken .tk{font-size:12px;color:var(--mute)}
+.ptr{display:grid;grid-template-columns:150px auto minmax(0,1fr) minmax(0,1fr) 90px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.ptr .tg{min-height:44px;border:1px solid var(--line);background:var(--deep);font-weight:600}
+.ptr .tg.on{background:var(--ok);border-color:var(--ok)}
+.ptr select:disabled{opacity:.35}
+.ptr .hh{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.ptr .hh.bad{color:#ffb4a6}
+.schfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.cal td,.cal th{text-align:center;white-space:nowrap}.cal td:first-child,.cal th:first-child{text-align:left}
+.cal .cell{cursor:pointer;border-radius:8px;padding:6px 4px;display:block;font-variant-numeric:tabular-nums;font-size:14px}
+.cal .cell:hover{background:var(--deep)}
+.cal .w{color:#8fe0b0}.cal .o{color:var(--warn)}.cal .u{color:var(--mute)}
+.cal .ql{font-size:11px;color:var(--mute)}
+@media(max-width:760px){.wk{grid-template-columns:repeat(4,minmax(0,1fr))}.ptr{grid-template-columns:1fr 1fr;}.ptr .lbl2{grid-column:1/-1}.ptr .hh{text-align:left}}
 @media(max-width:640px){.pad{grid-template-columns:1fr}.cam{aspect-ratio:4/3;max-height:34vh}.keys button{min-height:56px}.staff{grid-template-columns:1fr}}
 </style>
 </head>
@@ -103,7 +130,8 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
     <div><div class="clock" id="clock">--:--</div><div class="date" id="today"></div></div>
     <div><div class="bname" id="kBranch"></div><div class="mute" id="devName" style="text-align:right"></div></div>
   </div>
-  <p class="mute" style="margin:0 0 12px">Chạm vào tên của bạn để chấm công</p>
+  <div class="modes" id="modes"><button data-m="punch" class="on">Chấm công</button><button data-m="sched">Đăng ký ca tuần sau</button></div>
+  <p class="mute" style="margin:0 0 12px" id="kHint">Chạm vào tên của bạn để chấm công</p>
   <div class="staff" id="staff"></div>
   <p id="kioskEmpty" class="notice hidden">Quán này chưa có nhân viên. Quản lý vào mục “Nhân viên” để thêm.</p>
   <button class="gear" id="goAdmin2">Quản lý</button>
@@ -122,6 +150,17 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
   </div>
 </div>
 <div class="sheet hidden" id="resSheet"><div class="result" id="result"></div></div>
+<div class="sheet hidden" id="schSheet">
+  <div class="sch">
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div><h2 id="schTitle"></h2><div class="mute" id="schSub"></div></div>
+      <span id="schType"></span>
+    </div>
+    <p id="schRule" style="margin:12px 0 0"></p>
+    <div id="schBody"></div>
+    <div class="schfoot"><div class="msg" id="schMsg" style="margin:0"></div><div class="row"><button class="ghost" id="schCancel">Huỷ</button><button class="pri" id="schSave">Lưu đăng ký</button></div></div>
+  </div>
+</div>
 
 <section id="vLogin" class="wrap hidden">
   <div class="login">
@@ -143,6 +182,7 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
   </div>
   <div class="tabs" id="tabs">
     <button data-t="tFeed" class="on">Hôm nay</button>
+    <button data-t="tCal">Lịch ca</button>
     <button data-t="tReport">Bảng giờ</button>
     <button data-t="tPay">Bảng lương</button>
     <button data-t="tStaff">Nhân viên</button>
@@ -152,6 +192,16 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
   <div id="tFeed">
     <div class="row" style="margin-bottom:16px"><input type="date" id="feedDate" style="max-width:220px"><button id="feedReload">Tải lại</button><span class="mute" id="feedSum"></span></div>
     <div class="feed" id="feed"></div>
+  </div>
+
+  <div id="tCal" class="hidden">
+    <div class="card row" style="justify-content:space-between">
+      <div class="row"><button class="ghost sm" id="calPrev">← Tuần trước</button><b id="calWeek" style="font-size:18px"></b><button class="ghost sm" id="calNext">Tuần sau →</button></div>
+      <span class="mute" id="calDl"></span>
+    </div>
+    <div class="msg" id="calMsg"></div>
+    <div class="card"><div class="scroll"><table class="cal" id="calTable"></table></div>
+      <p class="mute" style="margin:12px 0 0">Bấm vào ô để sửa ca hoặc cho nghỉ. Quản lý sửa được cả khi đã quá hạn đăng ký; ô do quản lý sửa có chữ “QL”.</p></div>
   </div>
 
   <div id="tReport" class="hidden">
@@ -298,8 +348,21 @@ $("staff").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   current = { id: b.dataset.id, name: b.dataset.name }; pin = ""; renderDots();
   $("pinName").textContent = current.name; $("pinMsg").textContent = "";
-  $("pinSheet").classList.remove("hidden"); startCam();
+  document.querySelector("#pinSheet .pad").classList.toggle("nocam", mode === "sched");
+  $("pinSheet").classList.remove("hidden");
+  if (mode === "punch") startCam();
 });
+
+/* Chế độ: chấm công / đăng ký ca */
+let mode = "punch", modeTimer = null;
+function setMode(m) {
+  mode = m;
+  [...$("modes").children].forEach((b) => b.classList.toggle("on", b.dataset.m === m));
+  $("kHint").textContent = m === "sched" ? "Chạm vào tên của bạn để đăng ký ca tuần sau" : "Chạm vào tên của bạn để chấm công";
+  clearTimeout(modeTimer);
+  if (m === "sched") modeTimer = setTimeout(() => { if ($("schSheet").classList.contains("hidden")) setMode("punch"); }, 90 * 1000);
+}
+$("modes").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setMode(b.dataset.m); });
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Huỷ", "0", "⌫"];
 $("keys").innerHTML = KEYS.map((k) => `<button data-k="${k}">${k}</button>`).join("");
@@ -313,7 +376,7 @@ $("keys").addEventListener("click", async (e) => {
   if (k === "⌫") { pin = pin.slice(0, -1); return renderDots(); }
   if (pin.length >= 4) return;
   pin += k; renderDots();
-  if (pin.length === 4) await submitPunch();
+  if (pin.length === 4) await (mode === "sched" ? openSchedule() : submitPunch());
 });
 
 const ERR = {
@@ -362,6 +425,115 @@ function showResult(kind, lb, big, sub, ms = 4000) {
 }
 $("resSheet").addEventListener("click", () => $("resSheet").classList.add("hidden"));
 
+/* ---- Đăng ký ca ---- */
+const hhmm = (m) => m >= 1440 ? "00:00" : `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const WD_SHORT = ["CN", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
+const addD = (ymdStr, n) => ymd(new Date(new Date(ymdStr + "T12:00:00+07:00").getTime() + n * 86400000));
+const wdOf = (ymdStr) => new Date(ymdStr + "T12:00:00+07:00").getUTCDay();
+const dm = (s) => s.slice(8, 10) + "/" + s.slice(5, 7);
+let sch = null; // { info, pin, emp, state }
+
+async function openSchedule() {
+  busy = true; $("pinMsg").textContent = "Đang mở lịch…";
+  const j = await call("kiosk.scheduleGet", { token, employee_id: current.id, pin });
+  busy = false;
+  if (!j.ok) {
+    if (j.error === "device") { store.del("jn_kiosk_token"); token = null; closePin(); show("vSetup"); return; }
+    pin = ""; renderDots(); $("pinMsg").textContent = ERR[j.error] || "Có lỗi, thử lại"; return;
+  }
+  const emp = { ...current }; const p = pin;
+  closePin();
+  const week = [...Array(7)].map((_, i) => addD(j.week_start, i));
+  const have = Object.fromEntries(j.days.map((d) => [d.date, d]));
+  const state = {};
+  if (j.type === "full") {
+    const missing = j.days.length ? week.filter((d) => !have[d]) : [];
+    state.off = missing.length === 1 ? missing[0] : null;
+  } else {
+    for (const d of week) state[d] = have[d] ? { on: true, start: have[d].start, end: have[d].end } : { on: false, start: j.rules.pt_start, end: j.rules.pt_start + j.rules.pt_min_minutes };
+  }
+  sch = { info: j, pin: p, emp, week, state };
+  renderSchedule();
+  $("schSheet").classList.remove("hidden");
+  clearTimeout(modeTimer);
+}
+
+function renderSchedule() {
+  const { info: j, week, state } = sch, R = j.rules;
+  const dl = new Date(j.deadline);
+  $("schTitle").textContent = `Đăng ký ca · ${sch.emp.name}`;
+  $("schSub").textContent = `Tuần ${dm(week[0])} – ${dm(week[6])}/${week[6].slice(0, 4)} · hạn chót 20:00 ${WD_SHORT[wdOf(ymd(dl))]} ${dmy(ymd(dl))}${j.days.length ? " · đã đăng ký, sửa lại được trước hạn" : ""}`;
+  $("schType").innerHTML = typeTag(j.type);
+  $("schMsg").textContent = "";
+  if (j.type === "full") {
+    $("schRule").textContent = `Full time làm ${R.ft_days} ngày, ca ${hhmm(R.ft_start)}–${hhmm(R.ft_end)}. Chạm vào ngày bạn muốn NGHỈ (mỗi ngày tối đa 1 người full time nghỉ).`;
+    const taken = new Set(j.off_taken);
+    $("schBody").innerHTML = `<div class="wk">${week.map((d) => {
+      const off = state.off === d, tk = taken.has(d) && !off;
+      return `<button class="dc ${off ? "off" : "work"} ${tk ? "taken" : ""}" data-day="${d}" ${tk ? "disabled" : ""}>
+        <span class="d1">${WD_SHORT[wdOf(d)]}</span><span class="d2">${dm(d)}</span>
+        <span class="st">${off ? "Nghỉ" : `${hhmm(R.ft_start)}–${hhmm(R.ft_end)}`}</span>${tk ? `<span class="tk">Đã có người nghỉ</span>` : ""}</button>`;
+    }).join("")}</div>`;
+    $("schSave").disabled = !state.off;
+    $("schMsg").textContent = state.off ? `Nghỉ ${WD_SHORT[wdOf(state.off)]} ${dm(state.off)}, làm 6 ngày còn lại.` : "Chưa chọn ngày nghỉ.";
+  } else {
+    $("schRule").textContent = `Part time chọn ít nhất ${R.pt_min_days} ngày, mỗi ca tối thiểu ${R.pt_min_minutes / 60} tiếng, trong khung ${hhmm(R.pt_start)}–${hhmm(R.pt_end)}.`;
+    const opts = (from, to, sel) => { let o = ""; for (let m = from; m <= to; m += 30) o += `<option value="${m}" ${m === sel ? "selected" : ""}>${hhmm(m)}</option>`; return o; };
+    $("schBody").innerHTML = `<div style="margin-top:8px">${week.map((d) => {
+      const s = state[d], len = s.end - s.start, bad = s.on && len < R.pt_min_minutes;
+      return `<div class="ptr" data-row="${d}">
+        <div class="lbl2"><b>${WD_SHORT[wdOf(d)]}</b> <span class="mute">${dm(d)}</span></div>
+        <button class="tg ${s.on ? "on" : ""}" data-tg="${d}">${s.on ? "Đi làm" : "Không làm"}</button>
+        <select data-s="${d}" ${s.on ? "" : "disabled"} aria-label="Giờ vào ${dm(d)}">${opts(R.pt_start, R.pt_end - R.pt_min_minutes, s.start)}</select>
+        <select data-e="${d}" ${s.on ? "" : "disabled"} aria-label="Giờ ra ${dm(d)}">${opts(R.pt_start + R.pt_min_minutes, R.pt_end, s.end)}</select>
+        <span class="hh ${bad ? "bad" : ""}">${s.on ? `${(len / 60).toLocaleString("en-US", { maximumFractionDigits: 1 })} giờ` : ""}</span></div>`;
+    }).join("")}</div>`;
+    const on = week.filter((d) => state[d].on), short = on.filter((d) => state[d].end - state[d].start < R.pt_min_minutes);
+    const total = on.reduce((a, d) => a + state[d].end - state[d].start, 0);
+    $("schSave").disabled = on.length < R.pt_min_days || short.length > 0;
+    $("schMsg").textContent = short.length ? `Ca ${short.map((d) => WD_SHORT[wdOf(d)]).join(", ")} chưa đủ ${R.pt_min_minutes / 60} tiếng.`
+      : on.length < R.pt_min_days ? `Đã chọn ${on.length} ngày, cần ít nhất ${R.pt_min_days}.`
+      : `Đã chọn ${on.length} ngày · ${(total / 60).toLocaleString("en-US", { maximumFractionDigits: 1 })} giờ.`;
+  }
+}
+
+$("schBody").addEventListener("click", (e) => {
+  if (!sch) return;
+  const dc = e.target.closest("[data-day]");
+  if (dc && !dc.disabled) { sch.state.off = sch.state.off === dc.dataset.day ? null : dc.dataset.day; return renderSchedule(); }
+  const tg = e.target.closest("[data-tg]");
+  if (tg) { const s = sch.state[tg.dataset.tg]; s.on = !s.on; return renderSchedule(); }
+});
+$("schBody").addEventListener("change", (e) => {
+  if (!sch) return;
+  const t = e.target, d = t.dataset.s || t.dataset.e; if (!d) return;
+  const s = sch.state[d], R = sch.info.rules;
+  if (t.dataset.s) { s.start = Number(t.value); if (s.end - s.start < R.pt_min_minutes) s.end = Math.min(R.pt_end, s.start + R.pt_min_minutes); }
+  else { s.end = Number(t.value); if (s.end - s.start < R.pt_min_minutes) s.start = Math.max(R.pt_start, s.end - R.pt_min_minutes); }
+  renderSchedule();
+});
+function closeSchedule() { $("schSheet").classList.add("hidden"); sch = null; setMode("punch"); }
+$("schCancel").onclick = closeSchedule;
+$("schSave").onclick = async () => {
+  if (!sch) return;
+  const { info: j, week, state } = sch;
+  const days = j.type === "full"
+    ? week.filter((d) => d !== state.off).map((d) => ({ date: d }))
+    : week.filter((d) => state[d].on).map((d) => ({ date: d, start: state[d].start, end: state[d].end }));
+  $("schSave").disabled = true; $("schMsg").textContent = "Đang lưu…";
+  const r = await call("kiosk.scheduleSave", { token, employee_id: sch.emp.id, pin: sch.pin, week_start: j.week_start, days });
+  if (!r.ok) {
+    $("schSave").disabled = false;
+    if (r.error === "off_taken") { j.off_taken = [...new Set([...j.off_taken, r.off_date])]; state.off = null; renderSchedule(); }
+    $("schMsg").textContent = r.error === "closed" ? "Đã quá hạn đăng ký tuần này. Báo quản lý để sửa." : (r.message || ERR[r.error] || "Không lưu được, thử lại");
+    return;
+  }
+  const name = sch.emp.name;
+  closeSchedule();
+  showResult("in", `Đã đăng ký ca · ${esc(name)}`, `${r.days} ngày`,
+    j.type === "full" ? `Nghỉ ${WD_SHORT[wdOf(state.off)]} ${dm(state.off)}. Tuần ${dm(week[0])} – ${dm(week[6])}.` : `Tuần ${dm(week[0])} – ${dm(week[6])}. Sửa lại được trước hạn chót.`, 5000);
+};
+
 /* ================= QUẢN LÝ ================= */
 let mpin = null, idleTimer = null, branches = [], branchId = Number(store.get("jn_admin_branch")) || null, curTab = "tFeed";
 function touchIdle() { clearTimeout(idleTimer); idleTimer = setTimeout(logout, 10 * 60 * 1000); }
@@ -408,8 +580,8 @@ $("brSel").onchange = () => { branchId = Number($("brSel").value); store.set("jn
 function openTab(t) {
   curTab = t;
   [...$("tabs").children].forEach((b) => b.classList.toggle("on", b.dataset.t === t));
-  ["tFeed", "tReport", "tPay", "tStaff", "tSet"].forEach((x) => $(x).classList.toggle("hidden", x !== t));
-  ({ tFeed: loadFeed, tReport: loadReport, tPay: loadPay, tStaff: loadStaff, tSet: loadSettings })[t]();
+  ["tFeed", "tCal", "tReport", "tPay", "tStaff", "tSet"].forEach((x) => $(x).classList.toggle("hidden", x !== t));
+  ({ tFeed: loadFeed, tCal: () => loadCal(), tReport: loadReport, tPay: loadPay, tStaff: loadStaff, tSet: loadSettings })[t]();
 }
 $("tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) openTab(b.dataset.t); });
 
@@ -435,6 +607,60 @@ $("feed").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-void]"); if (!b) return;
   await admin("admin.voidPunch", { id: Number(b.dataset.void), voided: b.dataset.v === "1" });
   loadFeed();
+});
+
+/* ---- Lịch ca ---- */
+let calWeek = null, calData = null;
+$("calPrev").onclick = () => loadCal(addD(calWeek, -7));
+$("calNext").onclick = () => loadCal(addD(calWeek, 7));
+async function loadCal(week) {
+  $("calTable").innerHTML = `<tr><td class="mute">Đang tải…</td></tr>`; $("calMsg").textContent = "";
+  const j = await admin("admin.schedule", week ? { week_start: week } : {});
+  if (!j.ok) { $("calTable").innerHTML = `<tr><td class="mute">${esc(errText(j, "Không tải được."))}</td></tr>`; return; }
+  calData = j; calWeek = j.week_start; renderCal();
+}
+function renderCal() {
+  const j = calData, days = [...Array(7)].map((_, i) => addD(j.week_start, i));
+  $("calWeek").textContent = `${dm(days[0])} – ${dm(days[6])}/${days[6].slice(0, 4)}`;
+  const dl = new Date(j.deadline);
+  $("calDl").textContent = j.week_start === j.target_week ? `Đang nhận đăng ký đến 20:00 ${WD_SHORT[wdOf(ymd(dl))]} ${dmy(ymd(dl))}`
+    : j.week_start < j.target_week ? "Đã chốt lịch tuần này" : "Chưa mở đăng ký";
+  const count = Object.fromEntries(days.map((d) => [d, 0]));
+  const rows = j.employees.map((e) => {
+    const have = Object.fromEntries(e.days.map((x) => [x.date, x])), reg = e.days.length > 0;
+    let mins = 0;
+    const cells = days.map((d) => {
+      const x = have[d];
+      if (x) { count[d]++; mins += x.end - x.start; }
+      const txt = x ? `<span class="w">${hhmm(x.start)}–${hhmm(x.end)}</span>${x.by === "manager" ? ` <span class="ql">QL</span>` : ""}`
+        : reg ? `<span class="o">Nghỉ</span>` : `<span class="u">—</span>`;
+      return `<td><span class="cell" data-emp="${esc(e.id)}" data-date="${d}">${txt}</span></td>`;
+    }).join("");
+    return `<tr><td><b>${esc(e.name)}</b> ${typeTag(e.type)}${reg ? "" : ` <span class="k miss">Chưa đăng ký</span>`}</td>${cells}<td class="n">${hrs(mins)}</td></tr>`;
+  }).join("");
+  $("calTable").innerHTML = `<thead><tr><th>Nhân viên</th>${days.map((d) => `<th>${WD_SHORT[wdOf(d)]}<br><span class="mute" style="font-weight:400">${dm(d)}</span></th>`).join("")}<th class="n">Giờ</th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="9" class="mute">Quán này chưa có nhân viên.</td></tr>`}</tbody>
+    <tfoot><tr><td>Số người làm</td>${days.map((d) => `<td>${count[d]}</td>`).join("")}<td></td></tr></tfoot>`;
+}
+$("calTable").addEventListener("click", async (e) => {
+  const c = e.target.closest(".cell");
+  if (c && !c.querySelector("select")) {
+    const emp = calData.employees.find((x) => x.id === c.dataset.emp), cur = emp.days.find((x) => x.date === c.dataset.date);
+    const s0 = cur ? cur.start : 780, e0 = cur ? cur.end : (emp.type === "full" ? 1260 : 1020);
+    const opts = (sel) => { let o = ""; for (let m = 360; m <= 1440; m += 30) o += `<option value="${m}" ${m === sel ? "selected" : ""}>${hhmm(m)}</option>`; return o; };
+    c.innerHTML = `<select data-cs style="width:auto;padding:6px">${opts(s0)}</select> <select data-ce style="width:auto;padding:6px">${opts(e0)}</select><br>
+      <span class="row" style="justify-content:center;margin-top:6px;flex-wrap:nowrap"><button class="pri sm" data-csave>Lưu</button><button class="ghost sm" data-coff>Nghỉ</button><button class="ghost sm" data-cx>Huỷ</button></span>`;
+    return;
+  }
+  const cell = e.target.closest(".cell"); if (!cell) return;
+  if (e.target.closest("[data-cx]")) return renderCal();
+  const off = !!e.target.closest("[data-coff]"), save = !!e.target.closest("[data-csave]");
+  if (!off && !save) return;
+  const body = { employee_id: cell.dataset.emp, date: cell.dataset.date };
+  if (off) body.off = true; else { body.start = Number(cell.querySelector("[data-cs]").value); body.end = Number(cell.querySelector("[data-ce]").value); }
+  const r = await admin("admin.scheduleSet", body);
+  if (!r.ok) { $("calMsg").textContent = errText(r, "Không lưu được."); return; }
+  loadCal(calWeek);
 });
 
 /* ---- Bảng giờ ---- */
@@ -500,23 +726,30 @@ async function loadPay(useStd) {
   lastPay = j;
   $("pStd").value = j.std_days;
   $("pTotal").textContent = `${vnd(j.total)} đ`;
-  $("pNote").textContent = `Full time: lương tháng × ngày công ÷ ${j.std_days} công chuẩn (tháng có ${j.days_in_month} ngày, nghỉ 1 ngày/tuần). Part time: lương giờ × số giờ. Chỉ tính ca đã ra; chưa trừ BHXH, chưa có thưởng/phụ cấp.`;
+  const R = j.rates;
+  $("pNote").textContent = `Full time: lương tháng × ngày công ÷ ${j.std_days} công chuẩn; làm sau giờ kết thúc ca tính tăng ca ${R.ot * 100}% (khối ${R.ot_block} phút); đi làm vào ngày nghỉ đã đăng ký tính ${R.offday * 100}%. Part time: lương giờ × số giờ, phần vượt 8 tiếng/ca cộng thêm ${(R.ot - 1) * 100}%. Giờ làm 22:00–06:00 cộng thêm ${R.night_extra * 100}%. Chỉ tính ca đã ra; chưa trừ BHXH, chưa có thưởng/phụ cấp.`;
   const missing = j.rows.filter((r) => r.pay == null).length;
-  $("pTable").innerHTML = `<thead><tr><th>Nhân viên</th><th>Loại</th><th class="n">Mức lương</th><th class="n">Đã làm</th><th class="n">Ca chưa ra</th><th class="n">Thành tiền (đ)</th></tr></thead><tbody>` +
+  const sub = (min, pay) => min ? `${hrs(min)} giờ<br><span class="mute">${vnd(pay)}</span>` : "—";
+  $("pTable").innerHTML = `<thead><tr><th>Nhân viên</th><th>Loại</th><th class="n">Mức lương</th><th class="n">Đã làm</th><th class="n">Lương cơ bản</th><th class="n">Tăng ca</th><th class="n">Ban đêm</th><th class="n">Làm ngày nghỉ</th><th class="n">Ca chưa ra</th><th class="n">Thành tiền (đ)</th></tr></thead><tbody>` +
     (j.rows.length ? j.rows.map((r) => `<tr>
       <td>${esc(r.name)}${r.left ? ` <span class="mute">(đã xoá)</span>` : ""}</td><td>${typeTag(r.type)}</td>
       <td class="n">${r.type === "full" ? (r.monthly_salary != null ? `${vnd(r.monthly_salary)}/tháng` : `<span class="bad">chưa đặt</span>`) : (r.hourly_rate != null ? `${vnd(r.hourly_rate)}/giờ` : `<span class="bad">chưa đặt</span>`)}</td>
       <td class="n">${r.type === "full" ? `${r.days}/${j.std_days} công` : `${hrs(r.minutes)} giờ`}</td>
+      <td class="n">${r.base != null ? vnd(r.base) : "—"}</td>
+      <td class="n">${sub(r.ot_minutes, r.ot_pay)}</td>
+      <td class="n">${sub(r.night_minutes, r.night_pay)}</td>
+      <td class="n">${r.off_days ? `${r.off_days} ngày<br><span class="mute">${vnd(r.off_pay)}</span>` : "—"}</td>
       <td class="n">${r.open ? `<span class="k miss">${r.open}</span>` : "0"}</td>
-      <td class="n">${r.pay != null ? vnd(r.pay) : "—"}</td></tr>`).join("")
-      : `<tr><td colspan="6" class="mute">Chưa có nhân viên.</td></tr>`) + `</tbody>` +
-    `<tfoot><tr><td colspan="5">Tổng${missing ? ` <span class="mute" style="font-weight:400">(${missing} người chưa đặt mức lương)</span>` : ""}</td><td class="n">${vnd(j.total)}</td></tr></tfoot>`;
+      <td class="n"><b>${r.pay != null ? vnd(r.pay) : "—"}</b></td></tr>`).join("")
+      : `<tr><td colspan="10" class="mute">Chưa có nhân viên.</td></tr>`) + `</tbody>` +
+    `<tfoot><tr><td colspan="9">Tổng${missing ? ` <span class="mute" style="font-weight:400">(${missing} người chưa đặt mức lương)</span>` : ""}</td><td class="n">${vnd(j.total)}</td></tr></tfoot>`;
 }
 $("pCsv").onclick = () => {
   if (!lastPay) return;
   const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const lines = [["Thang", "Nhan vien", "Loai", "Luong thang", "Luong gio", "Ngay cong", "Cong chuan", "So gio", "Ca chua ra", "Thanh tien"].join(",")].concat(
-    lastPay.rows.map((r) => [lastPay.month, q(r.name), TYPE[r.type], r.monthly_salary ?? "", r.hourly_rate ?? "", r.days, r.type === "full" ? lastPay.std_days : "", (r.minutes / 60).toFixed(2), r.open, r.pay ?? ""].join(",")));
+  const lines = [["Thang", "Nhan vien", "Loai", "Luong thang", "Luong gio", "Ngay cong", "Cong chuan", "So gio", "Luong co ban", "Gio tang ca", "Tien tang ca", "Gio ban dem", "Tien ban dem", "Ngay lam ngay nghi", "Tien ngay nghi", "Ca chua ra", "Thanh tien"].join(",")].concat(
+    lastPay.rows.map((r) => [lastPay.month, q(r.name), TYPE[r.type], r.monthly_salary ?? "", r.hourly_rate ?? "", r.days, r.type === "full" ? lastPay.std_days : "", (r.minutes / 60).toFixed(2),
+      r.base ?? "", (r.ot_minutes / 60).toFixed(2), r.ot_pay, (r.night_minutes / 60).toFixed(2), r.night_pay, r.off_days, r.off_pay, r.open, r.pay ?? ""].join(",")));
   download(lines, `bang-luong_${branchSlug()}_${lastPay.month}.csv`);
 };
 

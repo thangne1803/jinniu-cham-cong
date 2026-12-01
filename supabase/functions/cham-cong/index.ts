@@ -105,7 +105,46 @@ async function kioskPunch(b: any) {
   return json({ ok: true, kind: r.kind, at: r.at, name: r.name, minutes: r.minutes, photo: photoSaved });
 }
 
+async function kioskScheduleGet(b: any) {
+  if (typeof b.pin !== "string" || !isUuid(b.employee_id)) return json({ ok: false, error: "input" }, 400);
+  return json(await rpc<any>("kiosk_schedule_get", { p_token: b.token, p_employee: b.employee_id, p_pin: b.pin }));
+}
+
+async function kioskScheduleSave(b: any) {
+  if (typeof b.pin !== "string" || !isUuid(b.employee_id) || !isYmd(b.week_start) || !Array.isArray(b.days)) {
+    return json({ ok: false, error: "input", message: "Dữ liệu không hợp lệ" }, 400);
+  }
+  const days = b.days.slice(0, 7).map((d: any) => ({ date: String(d?.date ?? ""), start: Number(d?.start), end: Number(d?.end) }));
+  return json(await rpc<any>("kiosk_schedule_save", {
+    p_token: b.token, p_employee: b.employee_id, p_pin: b.pin, p_week: b.week_start, p_days: days,
+  }));
+}
+
 // ---------- Quản lý ----------
+const OT_RATE = 1.5;       // làm thêm ngày thường ≥ 150% (Điều 98 BLLĐ 2019)
+const OFFDAY_RATE = 2.0;   // làm vào ngày nghỉ hằng tuần ≥ 200%
+const NIGHT_EXTRA = 0.3;   // làm ban đêm 22:00–06:00 cộng thêm ≥ 30%
+const OT_BLOCK = 15;       // tăng ca tính theo khối 15 phút
+const DAY_MS = 86_400_000;
+
+const vnMidnight = (ymd: string) => new Date(`${ymd}T00:00:00+07:00`).getTime();
+const addDays = (ymd: string, n: number) => localDate(new Date(vnMidnight(ymd) + n * DAY_MS + 12 * 3_600_000));
+const mondayOf = (ymd: string) => {
+  const dow = new Date(vnMidnight(ymd) + 12 * 3_600_000).getUTCDay(); // 0 = CN
+  return addDays(ymd, dow === 0 ? -6 : 1 - dow);
+};
+
+// Số phút của ca rơi vào khung 22:00–06:00 giờ VN
+function nightMinutes(inIso: string, outIso: string) {
+  const a = new Date(inIso).getTime(), b = new Date(outIso).getTime();
+  let total = 0;
+  for (let d = addDays(localDate(new Date(a)), -1); vnMidnight(d) <= b; d = addDays(d, 1)) {
+    const s = vnMidnight(d) + 22 * 3_600_000, e = s + 8 * 3_600_000;
+    total += Math.max(0, Math.min(b, e) - Math.max(a, s));
+  }
+  return Math.floor(total / 60_000);
+}
+
 async function branchOf(b: any): Promise<number> {
   const id = Number(b.branch_id);
   if (!Number.isInteger(id) || id <= 0) throw new UserError("Chưa chọn quán");
@@ -133,28 +172,73 @@ async function payroll(branch: number, ym: string, stdIn: unknown) {
     .eq("branch_id", branch);
   if (error) throw error;
 
+  // Lịch ca các tuần chạm vào tháng này: để biết giờ kết thúc ca và ngày nghỉ đã đăng ký
+  const { data: sched, error: se } = await db.from("schedules")
+    .select("employee_id, week_start, work_date, end_min")
+    .eq("branch_id", branch).gte("week_start", addDays(from, -6)).lte("week_start", to);
+  if (se) throw se;
+  const ftEnd = Number((await db.from("settings").select("value").eq("key", "ft_end_min").maybeSingle()).data?.value ?? 1260);
+  const schedDay = new Map<string, number>();       // employee|date -> end_min
+  const schedWeek = new Set<string>();               // employee|week_start đã đăng ký
+  for (const s of sched ?? []) {
+    schedDay.set(`${s.employee_id}|${s.work_date}`, s.end_min);
+    schedWeek.add(`${s.employee_id}|${s.week_start}`);
+  }
+
   const worked = new Set(shifts.map((s) => s.employee_id));
   const rows = (emps ?? [])
     .filter((e: any) => !e.deleted_at || worked.has(e.id))
     .map((e: any) => {
       const mine = shifts.filter((s) => s.employee_id === e.id);
       const done = mine.filter((s) => s.minutes != null);
-      const days = new Set(done.map((s) => s.work_date)).size;
       const minutes = done.reduce((a, s) => a + s.minutes, 0);
       const open = mine.length - done.length;
-      let pay: number | null = null;
-      if (e.employment_type === "full" && e.monthly_salary != null) pay = Math.round((e.monthly_salary * days) / std);
-      if (e.employment_type === "part" && e.hourly_rate != null) pay = Math.round((e.hourly_rate * minutes) / 60);
+      let night = 0, ot = 0;
+      const regularDays = new Set<string>(), offDays = new Set<string>();
+      for (const s of done) {
+        night += nightMinutes(s.in_at, s.out_at);
+        const key = `${e.id}|${s.work_date}`;
+        if (e.employment_type === "full") {
+          const isOff = schedWeek.has(`${e.id}|${mondayOf(s.work_date)}`) && !schedDay.has(key);
+          if (isOff) { offDays.add(s.work_date); continue; }
+          regularDays.add(s.work_date);
+          const endMs = vnMidnight(s.work_date) + (schedDay.get(key) ?? ftEnd) * 60_000;
+          const extra = Math.floor((new Date(s.out_at).getTime() - endMs) / 60_000);
+          if (extra > 0) ot += Math.floor(extra / OT_BLOCK) * OT_BLOCK;
+        } else {
+          if (s.minutes > 480) ot += s.minutes - 480; // part time quá 8 tiếng/ca
+        }
+      }
+      for (const d of offDays) regularDays.delete(d);
+
+      let base: number | null = null, otPay = 0, nightPay = 0, offPay = 0;
+      if (e.employment_type === "full" && e.monthly_salary != null) {
+        const dayRate = e.monthly_salary / std, hourRate = dayRate / 8;
+        base = dayRate * regularDays.size;
+        offPay = dayRate * OFFDAY_RATE * offDays.size;
+        otPay = hourRate * OT_RATE * ot / 60;
+        nightPay = hourRate * NIGHT_EXTRA * night / 60;
+      }
+      if (e.employment_type === "part" && e.hourly_rate != null) {
+        base = e.hourly_rate * minutes / 60;
+        otPay = e.hourly_rate * (OT_RATE - 1) * ot / 60; // phần trả thêm cho giờ vượt 8 tiếng
+        nightPay = e.hourly_rate * NIGHT_EXTRA * night / 60;
+      }
+      const pay = base == null ? null : Math.round(base + otPay + nightPay + offPay);
       return {
         id: e.id, name: e.full_name, role: e.role, type: e.employment_type, left: !!e.deleted_at,
         monthly_salary: e.monthly_salary, hourly_rate: e.hourly_rate,
-        days, shifts: done.length, minutes, open, pay,
+        days: regularDays.size, off_days: offDays.size, shifts: done.length, minutes, open,
+        ot_minutes: ot, night_minutes: night,
+        base: base == null ? null : Math.round(base), ot_pay: Math.round(otPay), night_pay: Math.round(nightPay), off_pay: Math.round(offPay),
+        pay,
       };
     })
     .sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === "full" ? -1 : 1));
 
   const total = rows.reduce((a, r) => a + (r.pay ?? 0), 0);
-  return { ok: true, month: ym, std_days: std, days_in_month: dim, rows, total };
+  return { ok: true, month: ym, std_days: std, days_in_month: dim, rows, total,
+    rates: { ot: OT_RATE, offday: OFFDAY_RATE, night_extra: NIGHT_EXTRA, ot_block: OT_BLOCK } };
 }
 
 async function admin(action: string, b: any) {
@@ -301,6 +385,46 @@ async function admin(action: string, b: any) {
       return json(await payroll(branch, b.month, b.std_days));
     }
 
+    case "admin.schedule": {
+      const { data: tw } = await db.rpc("_target_week");
+      const target = tw?.[0];
+      const week = isYmd(b.week_start) ? mondayOf(b.week_start) : target.week_start;
+      const { data: emps, error } = await db.from("employees")
+        .select("id, full_name, role, employment_type").eq("branch_id", branch).eq("active", true).is("deleted_at", null)
+        .order("employment_type").order("full_name");
+      if (error) throw error;
+      const { data: rows, error: e2 } = await db.from("schedules")
+        .select("employee_id, work_date, start_min, end_min, set_by").eq("branch_id", branch).eq("week_start", week);
+      if (e2) throw e2;
+      return json({
+        ok: true, week_start: week, target_week: target.week_start, deadline: target.deadline,
+        employees: (emps ?? []).map((e: any) => ({
+          id: e.id, name: e.full_name, role: e.role, type: e.employment_type,
+          days: (rows ?? []).filter((r: any) => r.employee_id === e.id)
+            .map((r: any) => ({ date: r.work_date, start: r.start_min, end: r.end_min, by: r.set_by })),
+        })),
+      });
+    }
+
+    case "admin.scheduleSet": {
+      if (!isUuid(b.employee_id) || !isYmd(b.date)) throw new UserError("Thiếu nhân viên hoặc ngày");
+      const { data: emp } = await db.from("employees").select("id").eq("id", b.employee_id).eq("branch_id", branch).maybeSingle();
+      if (!emp) throw new UserError("Không tìm thấy nhân viên");
+      if (b.off) {
+        const { error } = await db.from("schedules").delete().eq("employee_id", b.employee_id).eq("work_date", b.date);
+        if (error) throw error;
+        return json({ ok: true });
+      }
+      const s = Number(b.start), e = Number(b.end);
+      if (!Number.isInteger(s) || !Number.isInteger(e) || s < 0 || e > 1440 || e <= s) throw new UserError("Giờ ca không hợp lệ");
+      const { error } = await db.from("schedules").upsert({
+        employee_id: b.employee_id, branch_id: branch, week_start: mondayOf(b.date), work_date: b.date,
+        start_min: s, end_min: e, set_by: "manager", updated_at: new Date().toISOString(),
+      });
+      if (error) throw error;
+      return json({ ok: true });
+    }
+
     case "admin.manualOut": {
       const inId = Number(b.in_punch);
       const at = new Date(String(b.at ?? ""));
@@ -326,6 +450,8 @@ Deno.serve(async (req) => {
     const action = String(b?.action ?? "");
     if (action === "kiosk.staff") return await kioskStaff(b);
     if (action === "kiosk.punch") return await kioskPunch(b);
+    if (action === "kiosk.scheduleGet") return await kioskScheduleGet(b);
+    if (action === "kiosk.scheduleSave") return await kioskScheduleSave(b);
     if (action.startsWith("admin.")) return await admin(action, b);
     return json({ ok: false, error: "action" }, 400);
   } catch (e) {
