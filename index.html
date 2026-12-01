@@ -128,7 +128,8 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
 <section id="vKiosk" class="wrap hidden">
   <div class="top">
     <div><div class="clock" id="clock">--:--</div><div class="date" id="today"></div></div>
-    <div><div class="bname" id="kBranch"></div><div class="mute" id="devName" style="text-align:right"></div></div>
+    <div><div class="bname" id="kBranch"></div><div class="mute" id="devName" style="text-align:right"></div>
+      <select id="kSwitch" class="hidden" aria-label="Đổi quán trên máy này" style="width:auto;margin-top:8px;float:right"></select></div>
   </div>
   <div class="modes" id="modes"><button data-m="punch" class="on">Chấm công</button><button data-m="sched">Đăng ký ca tuần sau</button></div>
   <p class="mute" style="margin:0 0 12px" id="kHint">Chạm vào tên của bạn để chấm công</p>
@@ -304,7 +305,19 @@ const views = ["vSetup", "vKiosk", "vLogin", "vAdmin"];
 function show(v) { views.forEach((x) => $(x).classList.toggle("hidden", x !== v)); }
 
 /* ================= KIOSK ================= */
-let token = store.get("jn_kiosk_token");
+/* Một máy có thể được đăng ký cho nhiều quán: lưu danh sách, chọn quán đang dùng */
+const kList = () => { try { return JSON.parse(store.get("jn_kiosk_tokens") || "[]"); } catch { return []; } };
+const kSave = (l) => store.set("jn_kiosk_tokens", JSON.stringify(l));
+function kUpsert(t, branch, device) {
+  const l = kList().filter((x) => x.token !== t && x.branch !== branch);
+  l.push({ token: t, branch, device }); kSave(l);
+}
+function kUse(t) { token = t; if (t) store.set("jn_kiosk_token", t); else store.del("jn_kiosk_token"); }
+function kDrop(t) {
+  const l = kList().filter((x) => x.token !== t); kSave(l);
+  kUse(l[0]?.token || null);
+}
+let token = store.get("jn_kiosk_token") || kList()[0]?.token || null;
 let stream = null, current = null, pin = "", busy = false, resTimer = null;
 
 function tick() {
@@ -334,9 +347,13 @@ async function loadKiosk() {
   if (!token) { show("vSetup"); return; }
   show("vKiosk");
   const j = await call("kiosk.staff", { token });
-  if (j.error === "device") { store.del("jn_kiosk_token"); token = null; show("vSetup"); return; }
+  if (j.error === "device") { kDrop(token); return token ? loadKiosk() : show("vSetup"); }
   if (!j.ok) { $("staff").innerHTML = `<p class="notice">Mất kết nối. Kiểm tra WiFi rồi tải lại trang.</p>`; return; }
   $("kBranch").textContent = j.branch; $("devName").textContent = j.device;
+  kUpsert(token, j.branch, j.device);
+  const l = kList();
+  $("kSwitch").classList.toggle("hidden", l.length < 2);
+  $("kSwitch").innerHTML = l.map((x) => `<option value="${esc(x.token)}" ${x.token === token ? "selected" : ""}>${esc(x.branch)}</option>`).join("");
   $("kioskEmpty").classList.toggle("hidden", j.staff.length > 0);
   $("staff").innerHTML = j.staff.map((s) => `<button data-id="${esc(s.id)}" data-name="${esc(s.full_name)}" title="${esc(s.full_name)}">
     <span class="nm">${esc(s.full_name)}</span>
@@ -362,6 +379,7 @@ function setMode(m) {
   clearTimeout(modeTimer);
   if (m === "sched") modeTimer = setTimeout(() => { if ($("schSheet").classList.contains("hidden")) setMode("punch"); }, 90 * 1000);
 }
+$("kSwitch").onchange = () => { kUse($("kSwitch").value); setMode("punch"); loadKiosk(); };
 $("modes").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setMode(b.dataset.m); });
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Huỷ", "0", "⌫"];
@@ -412,7 +430,7 @@ async function submitPunch() {
     showResult("err", esc(j.name), hm(j.last_at), `Bạn vừa chấm ${j.last_kind === "in" ? "vào ca" : "ra ca"} lúc này rồi`);
     return;
   }
-  if (j.error === "device") { store.del("jn_kiosk_token"); token = null; closePin(); show("vSetup"); return; }
+  if (j.error === "device") { closePin(); kDrop(token); return loadKiosk(); }
   pin = ""; renderDots();
   $("pinMsg").textContent = ERR[j.error] || "Có lỗi, thử lại";
 }
@@ -438,7 +456,7 @@ async function openSchedule() {
   const j = await call("kiosk.scheduleGet", { token, employee_id: current.id, pin });
   busy = false;
   if (!j.ok) {
-    if (j.error === "device") { store.del("jn_kiosk_token"); token = null; closePin(); show("vSetup"); return; }
+    if (j.error === "device") { closePin(); kDrop(token); return loadKiosk(); }
     pin = ""; renderDots(); $("pinMsg").textContent = ERR[j.error] || "Có lỗi, thử lại"; return;
   }
   const emp = { ...current }; const p = pin;
@@ -881,7 +899,7 @@ $("dList").addEventListener("click", async (e) => {
 $("dReg").onclick = async () => {
   const j = await admin("admin.registerDevice", { name: $("dName").value });
   if (!j.ok) return ($("dMsg").textContent = errText(j, "Không đăng ký được."));
-  token = j.token; store.set("jn_kiosk_token", token);
+  kUpsert(j.token, $("devBranch").textContent, $("dName").value.trim()); kUse(j.token);
   if (store.get("jn_kiosk_token") !== token) { $("dMsg").textContent = "Trình duyệt này không lưu được dữ liệu (đang ở chế độ ẩn danh?)."; return; }
   $("dMsg").textContent = `Đã đặt máy này làm máy chấm công của ${$("devBranch").textContent}.`; loadDevices();
 };
