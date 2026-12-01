@@ -77,9 +77,16 @@ async function deviceFromToken(token: unknown) {
 }
 
 // ---------- Kiosk ----------
+async function touch(b: any) {
+  if (typeof b.token === "string" && b.token.length >= 20) {
+    await db.rpc("device_touch", { p_token: b.token, p_ip: b._ip, p_ua: b._ua });
+  }
+}
+
 async function kioskStaff(b: any) {
   const dev = await deviceFromToken(b.token);
   if (!dev) return json({ ok: false, error: "device" }, 401);
+  await touch(b);
   const { data, error } = await db.from("employees")
     .select("id, full_name, role, employment_type")
     .eq("branch_id", dev.branch_id).eq("active", true).is("deleted_at", null).order("full_name");
@@ -93,6 +100,7 @@ async function kioskPunch(b: any) {
   if (typeof b.pin !== "string" || !isUuid(b.employee_id)) return json({ ok: false, error: "input" }, 400);
 
   const r = await rpc<any>("kiosk_punch", { p_token: b.token, p_employee: b.employee_id, p_pin: b.pin });
+  await touch(b);
   if (!r?.ok) return json(r, 200);
 
   const path = `${r.branch_id}/${localDate(new Date(r.at))}/${r.punch_id}-${r.kind}.jpg`;
@@ -194,28 +202,36 @@ async function payroll(branch: number, ym: string, stdIn: unknown) {
       const minutes = done.reduce((a, s) => a + s.minutes, 0);
       const open = mine.length - done.length;
       let night = 0, ot = 0;
-      const regularDays = new Set<string>(), offDays = new Set<string>();
+      const dayMin = new Map<string, number>(), dayOt = new Map<string, number>(), offMin = new Map<string, number>();
       for (const s of done) {
         night += nightMinutes(s.in_at, s.out_at);
         const key = `${e.id}|${s.work_date}`;
         if (e.employment_type === "full") {
           const isOff = schedWeek.has(`${e.id}|${mondayOf(s.work_date)}`) && !schedDay.has(key);
-          if (isOff) { offDays.add(s.work_date); continue; }
-          regularDays.add(s.work_date);
+          if (isOff) { offMin.set(s.work_date, (offMin.get(s.work_date) ?? 0) + s.minutes); continue; }
+          dayMin.set(s.work_date, (dayMin.get(s.work_date) ?? 0) + s.minutes);
           const endMs = vnMidnight(s.work_date) + (schedDay.get(key) ?? ftEnd) * 60_000;
           const extra = Math.floor((new Date(s.out_at).getTime() - endMs) / 60_000);
-          if (extra > 0) ot += Math.floor(extra / OT_BLOCK) * OT_BLOCK;
+          if (extra > 0) {
+            const blk = Math.floor(extra / OT_BLOCK) * OT_BLOCK;
+            ot += blk; dayOt.set(s.work_date, (dayOt.get(s.work_date) ?? 0) + blk);
+          }
         } else {
+          dayMin.set(s.work_date, (dayMin.get(s.work_date) ?? 0) + s.minutes);
           if (s.minutes > 480) ot += s.minutes - 480; // part time quá 8 tiếng/ca
         }
       }
-      for (const d of offDays) regularDays.delete(d);
+      // 1 công = 8 tiếng; ngày làm thiếu giờ tính theo tỷ lệ, tối đa 1 công/ngày (giờ tăng ca tính riêng)
+      let cong = 0, offCong = 0;
+      for (const [d, m] of dayMin) cong += Math.min(480, Math.max(0, m - (dayOt.get(d) ?? 0))) / 480;
+      for (const m of offMin.values()) offCong += Math.min(480, m) / 480;
+      cong = Math.round(cong * 100) / 100; offCong = Math.round(offCong * 100) / 100;
 
       let base: number | null = null, otPay = 0, nightPay = 0, offPay = 0;
       if (e.employment_type === "full" && e.monthly_salary != null) {
         const dayRate = e.monthly_salary / std, hourRate = dayRate / 8;
-        base = dayRate * regularDays.size;
-        offPay = dayRate * OFFDAY_RATE * offDays.size;
+        base = dayRate * cong;
+        offPay = dayRate * OFFDAY_RATE * offCong;
         otPay = hourRate * OT_RATE * ot / 60;
         nightPay = hourRate * NIGHT_EXTRA * night / 60;
       }
@@ -228,7 +244,7 @@ async function payroll(branch: number, ym: string, stdIn: unknown) {
       return {
         id: e.id, name: e.full_name, role: e.role, type: e.employment_type, left: !!e.deleted_at,
         monthly_salary: e.monthly_salary, hourly_rate: e.hourly_rate,
-        days: regularDays.size, off_days: offDays.size, shifts: done.length, minutes, open,
+        days: cong, days_worked: dayMin.size, off_days: offCong, shifts: done.length, minutes, open,
         ot_minutes: ot, night_minutes: night,
         base: base == null ? null : Math.round(base), ot_pay: Math.round(otPay), night_pay: Math.round(nightPay), off_pay: Math.round(offPay),
         pay,
@@ -335,15 +351,23 @@ async function admin(action: string, b: any) {
 
     case "admin.registerDevice": {
       const name = String(b.name ?? "").trim() || "Máy chấm công";
-      const token = await rpc<string>("register_device", { p_branch: branch, p_name: name.slice(0, 60) });
+      const token = await rpc<string>("register_device", { p_branch: branch, p_name: name.slice(0, 60), p_ip: b._ip, p_ua: b._ua });
       return json({ ok: true, token });
     }
 
     case "admin.devices": {
       const { data, error } = await db.from("kiosk_devices")
-        .select("id, name, active, created_at, last_seen").eq("branch_id", branch).order("created_at");
+        .select("id, name, active, created_at, last_seen, reg_ip, reg_ua, last_ip, last_ua").eq("branch_id", branch).order("created_at");
       if (error) throw error;
       return json({ ok: true, devices: data });
+    }
+
+    case "admin.renameDevice": {
+      const name = String(b.name ?? "").trim();
+      if (name.length < 2 || name.length > 60) throw new UserError("Tên máy từ 2 đến 60 ký tự");
+      const { error } = await db.from("kiosk_devices").update({ name }).eq("id", b.id).eq("branch_id", branch);
+      if (error) throw error;
+      return json({ ok: true });
     }
 
     case "admin.revokeDevice": {
@@ -447,6 +471,9 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: false, error: "method" }, 405);
   try {
     const b = await req.json();
+    const h = req.headers;
+    b._ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("cf-connecting-ip") || h.get("x-real-ip") || "";
+    b._ua = h.get("user-agent") ?? "";
     const action = String(b?.action ?? "");
     if (action === "kiosk.staff") return await kioskStaff(b);
     if (action === "kiosk.punch") return await kioskPunch(b);

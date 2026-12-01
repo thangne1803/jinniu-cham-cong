@@ -674,12 +674,13 @@ async function loadReport() {
   lastShifts = j.shifts;
   const by = {};
   for (const s of j.shifts) {
-    const o = by[s.employee_id] ||= { name: s.full_name, type: s.employment_type, shifts: 0, min: 0, miss: 0, days: new Set() };
-    if (s.minutes == null) o.miss++; else { o.shifts++; o.min += s.minutes; o.days.add(s.work_date); }
+    const o = by[s.employee_id] ||= { name: s.full_name, type: s.employment_type, shifts: 0, min: 0, miss: 0, days: new Set(), perDay: {} };
+    if (s.minutes == null) o.miss++; else { o.shifts++; o.min += s.minutes; o.days.add(s.work_date); o.perDay[s.work_date] = (o.perDay[s.work_date] || 0) + s.minutes; }
   }
+  const congOf = (o) => Object.values(o.perDay).reduce((a, m) => a + Math.min(480, m) / 480, 0);
   const rows = Object.values(by).sort((a, b) => b.min - a.min);
-  $("rSum").innerHTML = `<thead><tr><th>Nhân viên</th><th>Loại</th><th class="n">Ngày công</th><th class="n">Số ca</th><th class="n">Tổng giờ</th><th class="n">Ca chưa ra</th></tr></thead><tbody>` +
-    (rows.length ? rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${typeTag(r.type)}</td><td class="n">${r.days.size}</td><td class="n">${r.shifts}</td><td class="n">${hrs(r.min)}</td><td class="n">${r.miss ? `<span class="k miss">${r.miss}</span>` : "0"}</td></tr>`).join("")
+  $("rSum").innerHTML = `<thead><tr><th>Nhân viên</th><th>Loại</th><th class="n">Công / ngày làm</th><th class="n">Số ca</th><th class="n">Tổng giờ</th><th class="n">Ca chưa ra</th></tr></thead><tbody>` +
+    (rows.length ? rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${typeTag(r.type)}</td><td class="n">${r.type === "full" ? congOf(r).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : r.days.size}</td><td class="n">${r.shifts}</td><td class="n">${hrs(r.min)}</td><td class="n">${r.miss ? `<span class="k miss">${r.miss}</span>` : "0"}</td></tr>`).join("")
       : `<tr><td colspan="6" class="mute">Không có ca nào trong khoảng này.</td></tr>`) + `</tbody>`;
   $("rDetail").innerHTML = `<thead><tr><th>Ngày</th><th>Nhân viên</th><th class="n">Vào</th><th class="n">Ra</th><th class="n">Giờ</th></tr></thead><tbody>` +
     j.shifts.map((s) => `<tr><td>${dmy(s.work_date)}</td><td>${esc(s.full_name)}</td><td class="n">${hm(s.in_at)}</td>
@@ -727,18 +728,19 @@ async function loadPay(useStd) {
   $("pStd").value = j.std_days;
   $("pTotal").textContent = `${vnd(j.total)} đ`;
   const R = j.rates;
-  $("pNote").textContent = `Full time: lương tháng × ngày công ÷ ${j.std_days} công chuẩn; làm sau giờ kết thúc ca tính tăng ca ${R.ot * 100}% (khối ${R.ot_block} phút); đi làm vào ngày nghỉ đã đăng ký tính ${R.offday * 100}%. Part time: lương giờ × số giờ, phần vượt 8 tiếng/ca cộng thêm ${(R.ot - 1) * 100}%. Giờ làm 22:00–06:00 cộng thêm ${R.night_extra * 100}%. Chỉ tính ca đã ra; chưa trừ BHXH, chưa có thưởng/phụ cấp.`;
+  $("pNote").textContent = `Full time: lương tháng × số công ÷ ${j.std_days} công chuẩn; 1 công = 8 tiếng, ngày làm thiếu giờ tính theo tỷ lệ (tối đa 1 công/ngày); làm sau giờ kết thúc ca tính tăng ca ${R.ot * 100}% (khối ${R.ot_block} phút); đi làm vào ngày nghỉ đã đăng ký tính ${R.offday * 100}%. Part time: lương giờ × số giờ, phần vượt 8 tiếng/ca cộng thêm ${(R.ot - 1) * 100}%. Giờ làm 22:00–06:00 cộng thêm ${R.night_extra * 100}%. Chỉ tính ca đã ra; chưa trừ BHXH, chưa có thưởng/phụ cấp.`;
   const missing = j.rows.filter((r) => r.pay == null).length;
+  const cg = (n) => Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const sub = (min, pay) => min ? `${hrs(min)} giờ<br><span class="mute">${vnd(pay)}</span>` : "—";
   $("pTable").innerHTML = `<thead><tr><th>Nhân viên</th><th>Loại</th><th class="n">Mức lương</th><th class="n">Đã làm</th><th class="n">Lương cơ bản</th><th class="n">Tăng ca</th><th class="n">Ban đêm</th><th class="n">Làm ngày nghỉ</th><th class="n">Ca chưa ra</th><th class="n">Thành tiền (đ)</th></tr></thead><tbody>` +
     (j.rows.length ? j.rows.map((r) => `<tr>
       <td>${esc(r.name)}${r.left ? ` <span class="mute">(đã xoá)</span>` : ""}</td><td>${typeTag(r.type)}</td>
       <td class="n">${r.type === "full" ? (r.monthly_salary != null ? `${vnd(r.monthly_salary)}/tháng` : `<span class="bad">chưa đặt</span>`) : (r.hourly_rate != null ? `${vnd(r.hourly_rate)}/giờ` : `<span class="bad">chưa đặt</span>`)}</td>
-      <td class="n">${r.type === "full" ? `${r.days}/${j.std_days} công` : `${hrs(r.minutes)} giờ`}</td>
+      <td class="n">${r.type === "full" ? `${cg(r.days)}/${j.std_days} công<br><span class="mute">${hrs(r.minutes)} giờ</span>` : `${hrs(r.minutes)} giờ`}</td>
       <td class="n">${r.base != null ? vnd(r.base) : "—"}</td>
       <td class="n">${sub(r.ot_minutes, r.ot_pay)}</td>
       <td class="n">${sub(r.night_minutes, r.night_pay)}</td>
-      <td class="n">${r.off_days ? `${r.off_days} ngày<br><span class="mute">${vnd(r.off_pay)}</span>` : "—"}</td>
+      <td class="n">${r.off_days ? `${cg(r.off_days)} công<br><span class="mute">${vnd(r.off_pay)}</span>` : "—"}</td>
       <td class="n">${r.open ? `<span class="k miss">${r.open}</span>` : "0"}</td>
       <td class="n"><b>${r.pay != null ? vnd(r.pay) : "—"}</b></td></tr>`).join("")
       : `<tr><td colspan="10" class="mute">Chưa có nhân viên.</td></tr>`) + `</tbody>` +
@@ -748,7 +750,7 @@ $("pCsv").onclick = () => {
   if (!lastPay) return;
   const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const lines = [["Thang", "Nhan vien", "Loai", "Luong thang", "Luong gio", "Ngay cong", "Cong chuan", "So gio", "Luong co ban", "Gio tang ca", "Tien tang ca", "Gio ban dem", "Tien ban dem", "Ngay lam ngay nghi", "Tien ngay nghi", "Ca chua ra", "Thanh tien"].join(",")].concat(
-    lastPay.rows.map((r) => [lastPay.month, q(r.name), TYPE[r.type], r.monthly_salary ?? "", r.hourly_rate ?? "", r.days, r.type === "full" ? lastPay.std_days : "", (r.minutes / 60).toFixed(2),
+    lastPay.rows.map((r) => [lastPay.month, q(r.name), TYPE[r.type], r.monthly_salary ?? "", r.hourly_rate ?? "", r.type === "full" ? r.days : r.days_worked, r.type === "full" ? lastPay.std_days : "", (r.minutes / 60).toFixed(2),
       r.base ?? "", (r.ot_minutes / 60).toFixed(2), r.ot_pay, (r.night_minutes / 60).toFixed(2), r.night_pay, r.off_days, r.off_pay, r.open, r.pay ?? ""].join(",")));
   download(lines, `bang-luong_${branchSlug()}_${lastPay.month}.csv`);
 };
@@ -837,16 +839,44 @@ $("sList").addEventListener("click", async (e) => {
 
 /* ---- Cài đặt ---- */
 async function loadSettings() { loadDevices(); renderBranches(); }
+function uaLabel(ua) {
+  if (!ua) return "";
+  const dev = /iPad/.test(ua) ? "iPad" : /iPhone/.test(ua) ? "iPhone"
+    : /Android/.test(ua) ? (/Mobile/.test(ua) ? "Điện thoại Android" : "Máy tính bảng Android")
+    : /Macintosh/.test(ua) ? (/Safari\//.test(ua) && !/Chrome|CriOS|Edg|Firefox/.test(ua) ? "Mac hoặc iPad" : "Mac")
+    : /Windows/.test(ua) ? "Máy tính Windows" : /CrOS/.test(ua) ? "Chromebook" : /Linux/.test(ua) ? "Linux" : "Thiết bị khác";
+  const br = /Edg\//.test(ua) ? "Edge" : /SamsungBrowser/.test(ua) ? "Samsung Internet" : /CriOS|Chrome\//.test(ua) ? "Chrome"
+    : /FxiOS|Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "";
+  return br ? `${dev} · ${br}` : dev;
+}
+const when = (iso) => iso ? `${dmy(ymd(new Date(iso)))} ${hm(iso)}` : "Chưa";
+let devCache = [];
 async function loadDevices() {
   const j = await admin("admin.devices"); if (!j.ok) return;
-  $("dList").innerHTML = `<thead><tr><th>Tên máy</th><th>Lần cuối hoạt động</th><th></th></tr></thead><tbody>` +
-    (j.devices.length ? j.devices.map((d) => `<tr><td>${esc(d.name)}${d.active ? "" : ` <span class="mute">(đã thu hồi)</span>`}</td><td>${d.last_seen ? `${dmy(ymd(new Date(d.last_seen)))} ${hm(d.last_seen)}` : "Chưa"}</td>
-      <td><div class="acts">${d.active ? `<button class="ghost sm" data-revoke="${esc(d.id)}">Thu hồi</button>` : ""}</div></td></tr>`).join("")
-      : `<tr><td colspan="3" class="mute">Quán này chưa có máy nào.</td></tr>`) + `</tbody>`;
+  devCache = j.devices;
+  $("dList").innerHTML = `<thead><tr><th>Tên máy</th><th>Loại máy</th><th>IP lần cuối</th><th>Đăng ký lúc</th><th>Lần cuối hoạt động</th><th></th></tr></thead><tbody>` +
+    (j.devices.length ? j.devices.map((d) => `<tr>
+      <td><b>${esc(d.name)}</b> <span class="mute">#${esc(d.id.slice(0, 4))}</span>${d.active ? "" : ` <span class="mute">(đã thu hồi)</span>`}</td>
+      <td>${esc(uaLabel(d.last_ua || d.reg_ua)) || `<span class="mute">Chưa rõ, sẽ hiện khi máy mở lại trang</span>`}</td>
+      <td>${d.last_ip ? esc(d.last_ip) : `<span class="mute">—</span>`}${d.reg_ip && d.last_ip && d.reg_ip !== d.last_ip ? `<br><span class="mute">lúc đăng ký: ${esc(d.reg_ip)}</span>` : ""}</td>
+      <td>${when(d.created_at)}</td><td>${when(d.last_seen)}</td>
+      <td><div class="acts"><button class="ghost sm" data-drn="${esc(d.id)}">Đổi tên</button>${d.active ? `<button class="ghost sm" data-revoke="${esc(d.id)}">Thu hồi</button>` : ""}</div></td></tr>`).join("")
+      : `<tr><td colspan="6" class="mute">Quán này chưa có máy nào.</td></tr>`) + `</tbody>`;
 }
 $("dList").addEventListener("click", async (e) => {
-  const b = e.target.closest("[data-revoke]"); if (!b) return;
-  await admin("admin.revokeDevice", { id: b.dataset.revoke }); loadDevices();
+  const b = e.target.closest("[data-revoke]");
+  if (b) { await admin("admin.revokeDevice", { id: b.dataset.revoke }); return loadDevices(); }
+  const r = e.target.closest("[data-drn]");
+  if (r) {
+    const d = devCache.find((x) => x.id === r.dataset.drn), td = r.closest("tr").children[0];
+    td.innerHTML = `<div class="row" style="flex-wrap:nowrap"><input value="${esc(d.name)}" maxlength="60"><button class="pri sm" data-drs="${esc(d.id)}">Lưu</button></div>`;
+    td.querySelector("input").focus(); return;
+  }
+  const sv = e.target.closest("[data-drs]");
+  if (sv) {
+    const j = await admin("admin.renameDevice", { id: sv.dataset.drs, name: sv.parentElement.querySelector("input").value });
+    $("dMsg").textContent = j.ok ? "Đã đổi tên máy." : errText(j, "Không đổi được."); loadDevices();
+  }
 });
 $("dReg").onclick = async () => {
   const j = await admin("admin.registerDevice", { name: $("dName").value });
