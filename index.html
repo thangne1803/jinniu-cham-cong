@@ -79,7 +79,9 @@ tfoot td{font-weight:800;border-bottom:0}
 .scroll{overflow-x:auto}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
 label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
-.login{max-width:380px;margin:12vh auto 0}
+.login{max-width:380px;margin:8vh auto 0}
+.login .dots{justify-content:center}
+.masked{-webkit-text-security:disc;text-security:disc}
 .notice{border:1px dashed var(--line);border-radius:14px;padding:14px;color:var(--mute)}
 .ok{color:#8fe0b0}.bad{color:#ffb4a6}
 .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
@@ -172,9 +174,10 @@ body.r-manager .no-mgr,body.r-accountant .only-ops,body.r-manager .only-owner,bo
   <div class="login">
     <h1>Quản lý</h1>
     <p class="mute">Nhập PIN quản lý 6 số.</p>
-    <input id="mpin" inputmode="numeric" maxlength="6" autocomplete="off" type="password" placeholder="••••••">
+    <div class="dots" id="mDots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="keys" id="mKeys"></div>
     <div class="msg" id="loginMsg"></div>
-    <div class="row" style="margin-top:8px"><button class="pri" id="loginBtn">Vào</button><button class="ghost" id="backKiosk1">Về màn chấm công</button></div>
+    <div class="row" style="margin-top:8px"><button class="ghost" id="backKiosk1">Về màn chấm công</button></div>
   </div>
 </section>
 
@@ -274,7 +277,7 @@ body.r-manager .no-mgr,body.r-accountant .only-ops,body.r-manager .only-owner,bo
     </div>
     <div class="card">
       <h2>Đổi PIN của tôi</h2>
-      <div class="grid"><div><label for="newPin">PIN mới 6 số</label><input id="newPin" inputmode="numeric" maxlength="6" type="password"></div><button id="pinChange">Đổi PIN</button></div>
+      <div class="grid"><div><label for="newPin">PIN mới 6 số</label><input id="newPin" class="masked" inputmode="numeric" maxlength="6" type="text" autocomplete="off"></div><button id="pinChange">Đổi PIN</button></div>
       <div class="msg" id="pMsg"></div>
     </div>
   </div>
@@ -287,7 +290,7 @@ body.r-manager .no-mgr,body.r-accountant .only-ops,body.r-manager .only-owner,bo
         <div><label for="aName">Tên</label><input id="aName" maxlength="60"></div>
         <div><label for="aRole">Vai trò</label><select id="aRole"><option value="manager">Quản lý quán</option><option value="accountant">Kế toán</option><option value="owner">Chủ</option></select></div>
         <div id="aBrWrap"><label for="aBranch">Quán</label><select id="aBranch"></select></div>
-        <div><label for="aPin">PIN 6 số</label><input id="aPin" inputmode="numeric" maxlength="6"></div>
+        <div><label for="aPin">PIN 6 số</label><input id="aPin" class="masked" inputmode="numeric" maxlength="6" autocomplete="off"></div>
         <button class="pri" id="aAdd">Thêm</button>
       </div>
       <div class="msg" id="aMsg"></div>
@@ -584,14 +587,16 @@ $("schSave").onclick = async () => {
 
 /* ================= QUẢN LÝ ================= */
 const ROLE = { owner: "Chủ", accountant: "Kế toán", manager: "Quản lý quán" };
-const sess = { get() { try { return sessionStorage.getItem("jn_session"); } catch { return null; } },
-  set(v) { try { sessionStorage.setItem("jn_session", v); } catch {} }, del() { try { sessionStorage.removeItem("jn_session"); } catch {} } };
-let session = sess.get(), me = null, idleTimer = null, branches = [], branchId = Number(store.get("jn_admin_branch")) || null, curTab = "tFeed";
+// Phiên quản lý chỉ nằm trong bộ nhớ trang: tải lại trang, về màn chấm công hay đóng tab là phải nhập PIN lại.
+try { sessionStorage.removeItem("jn_session"); } catch {}
+let session = null, me = null, mpin = "", loginBusy = false, idleTimer = null, branches = [], branchId = Number(store.get("jn_admin_branch")) || null, curTab = "tFeed";
 const can = { ops: () => me && me.role !== "accountant", owner: () => me && me.role === "owner", pay: () => me && me.role !== "manager" };
-function touchIdle() { clearTimeout(idleTimer); idleTimer = setTimeout(() => logout("Đã tự thoát sau 10 phút không thao tác."), 10 * 60 * 1000); }
+// Máy có gắn quán (máy chấm công) tự thoát sau 3 phút; máy riêng 10 phút.
+function idleMin() { return kList().length ? 3 : 10; }
+function touchIdle() { clearTimeout(idleTimer); const m = idleMin(); idleTimer = setTimeout(() => logout(`Đã tự thoát sau ${m} phút không thao tác.`), m * 60 * 1000); }
 function logout(msg) {
   if (session) call("admin.logout", { session });
-  session = null; me = null; sess.del(); $("mpin").value = ""; $("loginMsg").textContent = typeof msg === "string" ? msg : "";
+  clearTimeout(idleTimer); session = null; me = null; mpin = ""; drawMDots(); $("loginMsg").textContent = typeof msg === "string" ? msg : "";
   document.body.classList.remove("r-owner", "r-accountant", "r-manager");
   if (location.hash === "#quan-ly") show("vLogin"); else route();
 }
@@ -606,7 +611,7 @@ async function admin(action, body = {}) {
 const errText = (j, fallback) => j.message || fallback;
 
 $("goAdmin1").onclick = $("goAdmin2").onclick = () => { location.hash = "quan-ly"; };
-$("backKiosk1").onclick = $("backKiosk2").onclick = () => { location.hash = ""; };
+$("backKiosk1").onclick = $("backKiosk2").onclick = () => { location.hash = ""; };   // route() sẽ thoát phiên
 $("logout").onclick = () => logout();
 
 function applyRole() {
@@ -620,16 +625,29 @@ async function enterAdmin() {
   await loadBranches();
   show("vAdmin"); openTab("tFeed");
 }
-$("loginBtn").onclick = async () => {
-  const p = $("mpin").value.trim();
-  $("loginMsg").textContent = "Đang kiểm tra…";
+// Bàn phím số trên màn hình, không dùng ô mật khẩu nên trình duyệt không lưu hay tự điền PIN.
+function drawMDots() { $("mDots").querySelectorAll("i").forEach((d, i) => d.classList.toggle("on", i < mpin.length)); }
+$("mKeys").innerHTML = ["1","2","3","4","5","6","7","8","9","C","0","⌫"].map((k) => `<button type="button" data-mk="${k}">${k}</button>`).join("");
+function mPress(k) {
+  if (loginBusy) return;
+  if (k === "C") mpin = ""; else if (k === "⌫") mpin = mpin.slice(0, -1); else if (mpin.length < 6) mpin += k;
+  drawMDots(); if (mpin.length === 6) doLogin();
+}
+$("mKeys").onclick = (e) => { const b = e.target.closest("[data-mk]"); if (b) mPress(b.dataset.mk); };
+document.addEventListener("keydown", (e) => {
+  if ($("vLogin").classList.contains("hidden") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (/^\d$/.test(e.key)) mPress(e.key); else if (e.key === "Backspace") mPress("⌫"); else if (e.key === "Escape") mPress("C"); else return;
+  e.preventDefault();
+});
+async function doLogin() {
+  loginBusy = true; const p = mpin; $("loginMsg").textContent = "Đang kiểm tra…";
   const j = await call("admin.login", { pin: p });
+  loginBusy = false; mpin = ""; drawMDots();
   if (!j.ok) { $("loginMsg").textContent = j.error === "locked" ? "Sai quá 5 lần. Đợi 15 phút." : j.error === "bad" ? "Sai PIN." : "Không kết nối được máy chủ."; return; }
-  session = j.session; sess.set(session); me = j.account; $("loginMsg").textContent = ""; $("mpin").value = "";
+  session = j.session; me = j.account; $("loginMsg").textContent = "";
   if (me.role === "manager") branchId = me.branch_id;
   enterAdmin();
-};
-$("mpin").addEventListener("keydown", (e) => { if (e.key === "Enter") $("loginBtn").click(); });
+}
 
 async function loadBranches() {
   const j = await admin("admin.branches"); if (!j.ok) return;
@@ -1004,7 +1022,7 @@ $("pinChange").onclick = async () => {
   const v = $("newPin").value.trim();
   if (!/^\d{6}$/.test(v)) return ($("pMsg").textContent = "PIN phải đủ 6 chữ số.");
   const j = await admin("admin.changeMyPin", { pin: v });
-  if (j.ok) { $("newPin").value = ""; $("pMsg").textContent = "Đã đổi PIN. Lần sau đăng nhập bằng PIN mới."; session = null; sess.del(); setTimeout(() => logout("Đã đổi PIN, đăng nhập lại bằng PIN mới."), 1500); }
+  if (j.ok) { $("newPin").value = ""; $("pMsg").textContent = "Đã đổi PIN. Lần sau đăng nhập bằng PIN mới."; setTimeout(() => logout("Đã đổi PIN, đăng nhập lại bằng PIN mới."), 1500); }
   else $("pMsg").textContent = errText(j, "Không đổi được.");
 };
 
@@ -1056,7 +1074,7 @@ $("aList").addEventListener("click", async (e) => {
   const pn = e.target.closest("[data-apin]");
   if (pn) {
     const td = pn.closest("td");
-    td.innerHTML = `<div class="acts"><input inputmode="numeric" maxlength="6" placeholder="PIN mới 6 số" style="max-width:150px"><button class="pri sm" data-apsave="${esc(pn.dataset.apin)}">Lưu PIN</button><button class="ghost sm" data-acancel>Huỷ</button></div>`;
+    td.innerHTML = `<div class="acts"><input class="masked" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="PIN mới 6 số" style="max-width:150px"><button class="pri sm" data-apsave="${esc(pn.dataset.apin)}">Lưu PIN</button><button class="ghost sm" data-acancel>Huỷ</button></div>`;
     td.querySelector("input").focus(); return;
   }
   const ps = e.target.closest("[data-apsave]");
@@ -1118,13 +1136,9 @@ async function loadLog() {
 async function route() {
   if (location.hash === "#quan-ly") {
     if (me) { show("vAdmin"); return; }
-    if (session) {
-      const j = await call("admin.me", { session });
-      if (j.ok) { me = j.account; if (me.role === "manager") branchId = me.branch_id; return enterAdmin(); }
-      session = null; sess.del();
-    }
-    show("vLogin"); $("mpin").focus(); return;
+    mpin = ""; drawMDots(); show("vLogin"); return;
   }
+  if (me) return logout();   // rời khỏi trang quản lý bằng bất kỳ cách nào cũng là thoát phiên
   loadKiosk();
 }
 window.addEventListener("hashchange", route);
