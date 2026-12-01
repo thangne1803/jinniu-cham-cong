@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1b1211">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>JinNiu · Chấm công</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1b1211;--panel:#2a1c1a;--line:#4a3330;--ink:#f6eee9;--mute:#c4ada6;--red:#d23a22;--ok:#3fa66b;--warn:#e0a526}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;background:var(--panel);min-height:48px;padding:10px 16px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+button.pri{background:var(--red);font-weight:600}
+button.ghost{background:transparent;border:1px solid var(--line)}
+input,select{background:#120c0b;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;width:100%}
+.hidden{display:none!important}
+.wrap{max-width:1100px;margin:0 auto;padding:20px max(4vw,16px) 40px}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0;font-weight:800}
+h2{font-size:22px;margin:0 0 12px}
+.mute{color:var(--mute)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.clock{font-size:clamp(44px,8vw,88px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.date{color:var(--mute);font-size:18px}
+/* kiosk */
+.staff{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.staff button{min-height:96px;font-size:20px;font-weight:600;text-align:left;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line)}
+.staff small{font-size:14px;font-weight:400;color:var(--mute)}
+.gear{position:fixed;right:14px;bottom:14px;min-height:44px;font-size:14px;background:transparent;color:var(--mute);border:1px solid var(--line)}
+.sheet{position:fixed;inset:0;background:rgba(10,6,6,.92);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.pad{background:var(--panel);border-radius:22px;padding:20px;width:min(860px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.cam{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:3/4}
+.cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam .tag{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:8px;font-size:13px}
+.who{font-size:26px;font-weight:800;margin-bottom:4px}
+.dots{display:flex;gap:14px;margin:16px 0}
+.dots i{width:22px;height:22px;border-radius:50%;border:2px solid var(--mute)}
+.dots i.on{background:var(--ink);border-color:var(--ink)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.keys button{min-height:68px;font-size:28px;font-weight:600;background:#120c0b;border:1px solid var(--line)}
+.msg{min-height:24px;color:var(--warn);font-weight:600}
+.result{text-align:center;padding:36px 24px;border-radius:22px;width:min(560px,100%)}
+.result.in{background:var(--ok)}.result.out{background:var(--red)}.result.err{background:#5a3b12}
+.result .big{font-size:clamp(48px,10vw,96px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.result .lbl{font-size:24px;font-weight:600;margin-bottom:8px}
+/* admin */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 20px}
+.tabs button{background:transparent;border:1px solid var(--line)}
+.tabs button.on{background:var(--ink);color:var(--bg);font-weight:600}
+.card{background:var(--panel);border-radius:18px;padding:18px;margin-bottom:16px}
+.feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.pc{background:#120c0b;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.pc img,.pc .noimg{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#000}
+.pc .noimg{display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:14px}
+.pc .b{padding:10px 12px}
+.pc .t{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.pc.void{opacity:.4}
+.k{display:inline-block;padding:2px 8px;border-radius:6px;font-size:13px;font-weight:600}
+.k.in{background:var(--ok)}.k.out{background:var(--red)}.k.miss{background:var(--warn);color:#000}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:14px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
+.login{max-width:380px;margin:12vh auto 0}
+.notice{border:1px dashed var(--line);border-radius:14px;padding:14px;color:var(--mute)}
+@media(max-width:640px){.pad{grid-template-columns:1fr}.cam{aspect-ratio:4/3;max-height:34vh}.keys button{min-height:58px}}
+</style>
+</head>
+<body>
+
+<!-- Chưa đăng ký máy -->
+<section id="vSetup" class="wrap hidden">
+  <div class="login">
+    <h1>Máy này chưa phải máy chấm công</h1>
+    <p class="mute">Quản lý đăng nhập rồi vào mục “Máy chấm công” để đặt máy này làm máy chấm công tại quán.</p>
+    <button class="pri" id="goAdmin1">Đăng nhập quản lý</button>
+  </div>
+</section>
+
+<!-- Kiosk -->
+<section id="vKiosk" class="wrap hidden">
+  <div class="top">
+    <div><div class="clock" id="clock">--:--</div><div class="date" id="today"></div></div>
+    <div class="mute" id="devName"></div>
+  </div>
+  <p class="mute" style="margin:0 0 12px">Chạm vào tên của bạn để chấm công</p>
+  <div class="staff" id="staff"></div>
+  <p id="kioskEmpty" class="notice hidden">Chưa có nhân viên. Quản lý vào mục “Nhân viên” để thêm.</p>
+  <button class="gear" id="goAdmin2">Quản lý</button>
+</section>
+
+<div class="sheet hidden" id="pinSheet">
+  <div class="pad">
+    <div class="cam"><video id="video" playsinline muted autoplay></video><span class="tag" id="camTag">Đang mở camera…</span></div>
+    <div>
+      <div class="who" id="pinName"></div>
+      <div class="mute">Nhập mã PIN 4 số</div>
+      <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+      <div class="msg" id="pinMsg"></div>
+      <div class="keys" id="keys"></div>
+    </div>
+  </div>
+</div>
+<div class="sheet hidden" id="resSheet"><div class="result" id="result"></div></div>
+
+<!-- Quản lý -->
+<section id="vLogin" class="wrap hidden">
+  <div class="login">
+    <h1>Quản lý</h1>
+    <p class="mute">Nhập PIN quản lý 6 số.</p>
+    <input id="mpin" inputmode="numeric" maxlength="6" autocomplete="off" type="password" placeholder="••••••">
+    <div class="msg" id="loginMsg"></div>
+    <div class="row"><button class="pri" id="loginBtn">Vào</button><button class="ghost" id="backKiosk1">Về màn chấm công</button></div>
+  </div>
+</section>
+
+<section id="vAdmin" class="wrap hidden">
+  <div class="top"><h1>Chấm công · Quán 1</h1><div class="row"><button class="ghost" id="backKiosk2">Về màn chấm công</button><button class="ghost" id="logout">Thoát</button></div></div>
+  <div class="tabs" id="tabs">
+    <button data-t="tFeed" class="on">Hôm nay</button>
+    <button data-t="tReport">Bảng giờ</button>
+    <button data-t="tStaff">Nhân viên</button>
+    <button data-t="tDevice">Máy chấm công</button>
+  </div>
+
+  <div id="tFeed">
+    <div class="row" style="margin-bottom:16px"><input type="date" id="feedDate" style="max-width:220px"><button id="feedReload">Tải lại</button><span class="mute" id="feedSum"></span></div>
+    <div class="feed" id="feed"></div>
+  </div>
+
+  <div id="tReport" class="hidden">
+    <div class="grid2 card">
+      <div><label for="rFrom">Từ ngày</label><input type="date" id="rFrom"></div>
+      <div><label for="rTo">Đến ngày</label><input type="date" id="rTo"></div>
+      <button id="rRun" class="pri">Xem</button>
+      <button id="rCsv">Tải file CSV</button>
+    </div>
+    <div class="card"><h2>Tổng theo nhân viên</h2><div class="scroll"><table id="rSum"></table></div></div>
+    <div class="card"><h2>Chi tiết từng ca</h2><div class="scroll"><table id="rDetail"></table></div></div>
+  </div>
+
+  <div id="tStaff" class="hidden">
+    <div class="card">
+      <h2>Thêm nhân viên</h2>
+      <div class="grid2">
+        <div><label for="sName">Họ tên</label><input id="sName" maxlength="80"></div>
+        <div><label for="sRole">Vị trí</label><input id="sRole" maxlength="40" placeholder="Phục vụ, bếp, thu ngân…"></div>
+        <div><label for="sPin">PIN 4 số</label><input id="sPin" inputmode="numeric" maxlength="4"></div>
+        <button class="pri" id="sAdd">Thêm</button>
+      </div>
+      <div class="msg" id="sMsg"></div>
+    </div>
+    <div class="card"><div class="scroll"><table id="sList"></table></div></div>
+  </div>
+
+  <div id="tDevice" class="hidden">
+    <div class="card">
+      <h2>Đặt máy này làm máy chấm công</h2>
+      <p class="mute">Làm một lần trên máy tính bảng đặt ở quán. Chỉ máy đã đăng ký mới chấm công được, nên nhân viên không chấm từ nhà được.</p>
+      <div class="grid2"><div><label for="dName">Tên máy</label><input id="dName" value="Máy tính bảng cửa sau"></div><button class="pri" id="dReg">Đặt máy này</button></div>
+      <div class="msg" id="dMsg"></div>
+    </div>
+    <div class="card"><h2>Các máy đã đăng ký</h2><div class="scroll"><table id="dList"></table></div></div>
+    <div class="card">
+      <h2>Đổi PIN quản lý</h2>
+      <div class="grid2"><div><label for="newPin">PIN mới 6 số</label><input id="newPin" inputmode="numeric" maxlength="6" type="password"></div><button id="pinChange">Đổi PIN</button></div>
+      <div class="msg" id="pMsg"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const API = "https://gqcjalapgnuscludngia.supabase.co/functions/v1/cham-cong";
+const TZ = "Asia/Ho_Chi_Minh";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} }, del(k) { try { localStorage.removeItem(k); } catch {} } };
+
+const hm = (iso) => new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+const ymd = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+const dmy = (s) => { const [y, m, d] = s.split("-"); return `${d}/${m}/${y}`; };
+const WD = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
+const dur = (min) => min == null ? "" : `${Math.floor(min / 60)} giờ ${String(min % 60).padStart(2, "0")} phút`;
+const hrs = (min) => (min / 60).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+async function call(action, body = {}) {
+  const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, ...body }) });
+  let j = {};
+  try { j = await r.json(); } catch {}
+  if (!r.ok && !j.error) j = { ok: false, error: "network" };
+  return j;
+}
+
+const views = ["vSetup", "vKiosk", "vLogin", "vAdmin"];
+function show(v) { views.forEach((x) => $(x).classList.toggle("hidden", x !== v)); }
+
+/* ---------------- KIOSK ---------------- */
+let token = store.get("jn_kiosk_token");
+let stream = null, current = null, pin = "", busy = false, resTimer = null;
+
+function tick() {
+  const n = new Date();
+  $("clock").textContent = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(n);
+  const d = ymd(n), wd = new Date(d + "T12:00:00+07:00").getUTCDay();
+  $("today").textContent = `${WD[wd]}, ${dmy(d)}`;
+}
+setInterval(tick, 1000); tick();
+
+async function startCam() {
+  if (stream) return true;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    $("video").srcObject = stream;
+    $("camTag").textContent = "Nhìn vào camera";
+    return true;
+  } catch (e) {
+    $("camTag").textContent = "Không mở được camera";
+    return false;
+  }
+}
+
+function snap() {
+  const v = $("video");
+  if (!v.videoWidth) return null;
+  const w = 480, h = Math.round(v.videoHeight * (w / v.videoWidth));
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d"); g.translate(w, 0); g.scale(-1, 1); g.drawImage(v, 0, 0, w, h);
+  return c.toDataURL("image/jpeg", 0.72);
+}
+
+async function loadKiosk() {
+  if (!token) { show("vSetup"); return; }
+  show("vKiosk");
+  const j = await call("kiosk.staff", { token });
+  if (j.error === "device") { store.del("jn_kiosk_token"); token = null; show("vSetup"); return; }
+  if (!j.ok) { $("staff").innerHTML = `<p class="notice">Mất kết nối. Kiểm tra WiFi rồi tải lại trang.</p>`; return; }
+  $("devName").textContent = j.device;
+  $("kioskEmpty").classList.toggle("hidden", j.staff.length > 0);
+  $("staff").innerHTML = j.staff.map((s) => `<button data-id="${esc(s.id)}" data-name="${esc(s.full_name)}">${esc(s.full_name)}<small>${esc(s.role || "")}</small></button>`).join("");
+  startCam();
+}
+
+$("staff").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  current = { id: b.dataset.id, name: b.dataset.name }; pin = ""; renderDots();
+  $("pinName").textContent = current.name; $("pinMsg").textContent = "";
+  $("pinSheet").classList.remove("hidden");
+  startCam();
+});
+
+const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Huỷ", "0", "⌫"];
+$("keys").innerHTML = KEYS.map((k) => `<button data-k="${k}">${k}</button>`).join("");
+function renderDots() { [...$("dots").children].forEach((d, i) => d.classList.toggle("on", i < pin.length)); }
+function closePin() { $("pinSheet").classList.add("hidden"); current = null; pin = ""; }
+
+$("keys").addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b || busy) return;
+  const k = b.dataset.k;
+  if (k === "Huỷ") return closePin();
+  if (k === "⌫") { pin = pin.slice(0, -1); return renderDots(); }
+  if (pin.length >= 4) return;
+  pin += k; renderDots();
+  if (pin.length === 4) await submitPunch();
+});
+
+const ERR = {
+  pin: "Sai PIN, thử lại",
+  locked: "Sai quá 5 lần. Đợi 15 phút hoặc nhờ quản lý đặt lại PIN",
+  employee: "Không tìm thấy nhân viên này",
+  photo: "Không chụp được ảnh. Kiểm tra camera",
+  network: "Mất kết nối. Kiểm tra WiFi",
+  server: "Lỗi máy chủ, thử lại",
+};
+
+async function submitPunch() {
+  const photo = snap();
+  if (!photo) { $("pinMsg").textContent = ERR.photo; pin = ""; renderDots(); return; }
+  busy = true; $("pinMsg").textContent = "Đang chấm…";
+  let j;
+  try { j = await call("kiosk.punch", { token, employee_id: current.id, pin, photo }); } catch { j = { ok: false, error: "network" }; }
+  busy = false;
+  if (j.ok) {
+    closePin();
+    showResult(j.kind, `${j.kind === "in" ? "Vào ca" : "Ra ca"} · ${esc(j.name)}`, hm(j.at),
+      j.kind === "out" && j.minutes != null ? `Ca này: ${dur(j.minutes)}` : "Chúc làm việc vui vẻ");
+    return;
+  }
+  if (j.error === "duplicate") {
+    closePin();
+    showResult("err", esc(j.name), hm(j.last_at), `Bạn vừa chấm ${j.last_kind === "in" ? "vào ca" : "ra ca"} lúc này rồi`);
+    return;
+  }
+  if (j.error === "device") { store.del("jn_kiosk_token"); token = null; closePin(); show("vSetup"); return; }
+  pin = ""; renderDots();
+  $("pinMsg").textContent = ERR[j.error] || "Có lỗi, thử lại";
+}
+
+function showResult(kind, lbl, big, sub) {
+  $("result").className = `result ${kind}`;
+  $("result").innerHTML = `<div class="lbl">${lbl}</div><div class="big">${esc(big)}</div><div style="margin-top:10px;font-size:18px">${esc(sub)}</div>`;
+  $("resSheet").classList.remove("hidden");
+  clearTimeout(resTimer); resTimer = setTimeout(() => $("resSheet").classList.add("hidden"), 4000);
+}
+$("resSheet").addEventListener("click", () => $("resSheet").classList.add("hidden"));
+
+/* ---------------- QUẢN LÝ ---------------- */
+let mpin = null, idleTimer = null;
+function touchIdle() { clearTimeout(idleTimer); idleTimer = setTimeout(logout, 10 * 60 * 1000); }
+function logout() { mpin = null; $("mpin").value = ""; location.hash = ""; route(); }
+["click", "keydown"].forEach((ev) => document.addEventListener(ev, () => { if (mpin) touchIdle(); }));
+
+async function admin(action, body = {}) {
+  const j = await call(action, { mpin, ...body });
+  if (j.error === "bad" || j.error === "locked") { logout(); }
+  return j;
+}
+
+$("goAdmin1").onclick = $("goAdmin2").onclick = () => { location.hash = "quan-ly"; };
+$("backKiosk1").onclick = $("backKiosk2").onclick = () => { mpin = null; location.hash = ""; };
+$("logout").onclick = logout;
+
+$("loginBtn").onclick = async () => {
+  const p = $("mpin").value.trim();
+  $("loginMsg").textContent = "Đang kiểm tra…";
+  const j = await call("admin.login", { mpin: p });
+  if (j.ok) { mpin = p; $("loginMsg").textContent = ""; touchIdle(); show("vAdmin"); openTab("tFeed"); return; }
+  $("loginMsg").textContent = j.error === "locked" ? "Sai quá 5 lần. Đợi 15 phút." : j.error === "bad" ? "Sai PIN." : "Không kết nối được máy chủ.";
+};
+$("mpin").addEventListener("keydown", (e) => { if (e.key === "Enter") $("loginBtn").click(); });
+
+function openTab(t) {
+  [...$("tabs").children].forEach((b) => b.classList.toggle("on", b.dataset.t === t));
+  ["tFeed", "tReport", "tStaff", "tDevice"].forEach((x) => $(x).classList.toggle("hidden", x !== t));
+  ({ tFeed: loadFeed, tReport: loadReport, tStaff: loadStaff, tDevice: loadDevices })[t]();
+}
+$("tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) openTab(b.dataset.t); });
+
+/* Hôm nay */
+$("feedDate").value = ymd(new Date());
+$("feedReload").onclick = () => loadFeed();
+$("feedDate").onchange = () => loadFeed();
+async function loadFeed() {
+  $("feed").innerHTML = `<p class="mute">Đang tải…</p>`;
+  const j = await admin("admin.feed", { date: $("feedDate").value });
+  if (!j.ok) return;
+  const live = j.punches.filter((p) => !p.voided);
+  $("feedSum").textContent = `${live.filter((p) => p.kind === "in").length} lượt vào · ${live.filter((p) => p.kind === "out").length} lượt ra`;
+  $("feed").innerHTML = j.punches.length ? j.punches.map((p) => `
+    <div class="pc ${p.voided ? "void" : ""}">
+      ${p.photo ? `<img src="${esc(p.photo)}" alt="Ảnh ${esc(p.name)} lúc ${hm(p.at)}" loading="lazy">` : `<div class="noimg">Không có ảnh</div>`}
+      <div class="b"><div class="row" style="justify-content:space-between"><span class="t">${hm(p.at)}</span><span class="k ${p.kind}">${p.kind === "in" ? "Vào" : "Ra"}</span></div>
+      <div>${esc(p.name)}</div>
+      <button class="ghost" style="margin-top:8px;min-height:40px;width:100%" data-void="${p.id}" data-v="${p.voided ? 0 : 1}">${p.voided ? "Khôi phục" : "Huỷ lượt này"}</button></div>
+    </div>`).join("") : `<p class="notice">Chưa có lượt chấm nào trong ngày.</p>`;
+}
+$("feed").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-void]"); if (!b) return;
+  await admin("admin.voidPunch", { id: Number(b.dataset.void), voided: b.dataset.v === "1" });
+  loadFeed();
+});
+
+/* Bảng giờ */
+(function initRange() {
+  const t = ymd(new Date()); $("rFrom").value = t.slice(0, 8) + "01"; $("rTo").value = t;
+})();
+let lastShifts = [];
+$("rRun").onclick = () => loadReport();
+async function loadReport() {
+  $("rSum").innerHTML = `<tr><td class="mute">Đang tải…</td></tr>`; $("rDetail").innerHTML = "";
+  const j = await admin("admin.report", { from: $("rFrom").value, to: $("rTo").value });
+  if (!j.ok) { $("rSum").innerHTML = `<tr><td class="mute">Không tải được.</td></tr>`; return; }
+  lastShifts = j.shifts;
+  const by = {};
+  for (const s of j.shifts) {
+    const o = by[s.employee_id] ||= { name: s.full_name, shifts: 0, min: 0, miss: 0, days: new Set() };
+    o.shifts++; o.days.add(s.work_date);
+    if (s.minutes == null) o.miss++; else o.min += s.minutes;
+  }
+  const rows = Object.values(by).sort((a, b) => b.min - a.min);
+  $("rSum").innerHTML = `<thead><tr><th>Nhân viên</th><th class="n">Ngày công</th><th class="n">Số ca</th><th class="n">Tổng giờ</th><th class="n">Quên ra ca</th></tr></thead><tbody>` +
+    (rows.length ? rows.map((r) => `<tr><td>${esc(r.name)}</td><td class="n">${r.days.size}</td><td class="n">${r.shifts}</td><td class="n">${hrs(r.min)}</td><td class="n">${r.miss ? `<span class="k miss">${r.miss}</span>` : "0"}</td></tr>`).join("")
+      : `<tr><td colspan="5" class="mute">Không có ca nào trong khoảng này.</td></tr>`) + `</tbody>`;
+  $("rDetail").innerHTML = `<thead><tr><th>Ngày</th><th>Nhân viên</th><th class="n">Vào</th><th class="n">Ra</th><th class="n">Giờ</th></tr></thead><tbody>` +
+    j.shifts.map((s) => `<tr><td>${dmy(s.work_date)}</td><td>${esc(s.full_name)}</td><td class="n">${hm(s.in_at)}</td><td class="n">${s.out_at ? hm(s.out_at) : `<span class="k miss">Chưa ra</span>`}</td><td class="n">${s.minutes != null ? hrs(s.minutes) : ""}</td></tr>`).join("") + `</tbody>`;
+}
+$("rCsv").onclick = () => {
+  if (!lastShifts.length) return;
+  const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = [["Ngay", "Nhan vien", "Gio vao", "Gio ra", "So phut", "So gio"].join(",")].concat(
+    lastShifts.map((s) => [s.work_date, q(s.full_name), hm(s.in_at), s.out_at ? hm(s.out_at) : "", s.minutes ?? "", s.minutes != null ? (s.minutes / 60).toFixed(2) : ""].join(",")));
+  const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = `cham-cong_${$("rFrom").value}_${$("rTo").value}.csv`; document.body.appendChild(a); a.click(); a.remove();
+};
+
+/* Nhân viên */
+async function loadStaff() {
+  const j = await admin("admin.employees"); if (!j.ok) return;
+  $("sList").innerHTML = `<thead><tr><th>Họ tên</th><th>Vị trí</th><th>Trạng thái</th><th></th></tr></thead><tbody>` +
+    (j.employees.length ? j.employees.map((e) => `<tr><td>${esc(e.full_name)}</td><td>${esc(e.role || "")}</td><td>${e.active ? "Đang làm" : `<span class="mute">Đã nghỉ</span>`}</td>
+      <td><div class="row"><button class="ghost" data-act="${e.active ? 0 : 1}" data-id="${esc(e.id)}">${e.active ? "Cho nghỉ" : "Đi làm lại"}</button>
+      <button class="ghost" data-reset="${esc(e.id)}" data-name="${esc(e.full_name)}">Đặt lại PIN</button></div></td></tr>`).join("")
+      : `<tr><td colspan="4" class="mute">Chưa có nhân viên.</td></tr>`) + `</tbody>`;
+}
+$("sAdd").onclick = async () => {
+  const name = $("sName").value.trim(), role = $("sRole").value.trim(), p = $("sPin").value.trim();
+  if (name.length < 2) return ($("sMsg").textContent = "Nhập họ tên.");
+  if (!/^\d{4}$/.test(p)) return ($("sMsg").textContent = "PIN phải đủ 4 chữ số.");
+  const j = await admin("admin.addEmployee", { name, role, pin: p });
+  if (!j.ok) return ($("sMsg").textContent = j.message || "Không thêm được.");
+  $("sMsg").textContent = `Đã thêm ${name}.`; $("sName").value = $("sRole").value = $("sPin").value = ""; loadStaff();
+};
+let resetId = null;
+$("sList").addEventListener("click", async (e) => {
+  const a = e.target.closest("[data-act]");
+  if (a) { await admin("admin.setActive", { id: a.dataset.id, active: a.dataset.act === "1" }); return loadStaff(); }
+  const r = e.target.closest("[data-reset]");
+  if (r) {
+    const row = r.closest("td");
+    row.innerHTML = `<div class="row"><input inputmode="numeric" maxlength="4" placeholder="PIN mới" style="max-width:140px" id="rp"><button class="pri" id="rpOk">Lưu</button></div>`;
+    resetId = r.dataset.id; $("rp").focus();
+    $("rpOk").onclick = async () => {
+      const v = $("rp").value.trim(); if (!/^\d{4}$/.test(v)) return;
+      const j = await admin("admin.resetPin", { id: resetId, pin: v });
+      $("sMsg").textContent = j.ok ? "Đã đặt lại PIN." : "Không đặt lại được."; loadStaff();
+    };
+  }
+});
+
+/* Máy chấm công */
+async function loadDevices() {
+  const j = await admin("admin.devices"); if (!j.ok) return;
+  $("dList").innerHTML = `<thead><tr><th>Tên máy</th><th>Lần cuối hoạt động</th><th></th></tr></thead><tbody>` +
+    (j.devices.length ? j.devices.map((d) => `<tr><td>${esc(d.name)}${d.active ? "" : ` <span class="mute">(đã thu hồi)</span>`}</td><td>${d.last_seen ? `${dmy(ymd(new Date(d.last_seen)))} ${hm(d.last_seen)}` : "Chưa"}</td>
+      <td>${d.active ? `<button class="ghost" data-revoke="${esc(d.id)}">Thu hồi</button>` : ""}</td></tr>`).join("")
+      : `<tr><td colspan="3" class="mute">Chưa có máy nào.</td></tr>`) + `</tbody>`;
+}
+$("dList").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-revoke]"); if (!b) return;
+  await admin("admin.revokeDevice", { id: b.dataset.revoke }); loadDevices();
+});
+$("dReg").onclick = async () => {
+  const j = await admin("admin.registerDevice", { name: $("dName").value });
+  if (!j.ok) return ($("dMsg").textContent = "Không đăng ký được.");
+  token = j.token; store.set("jn_kiosk_token", token);
+  if (store.get("jn_kiosk_token") !== token) { $("dMsg").textContent = "Trình duyệt này không lưu được dữ liệu (đang ở chế độ ẩn danh?)."; return; }
+  $("dMsg").textContent = "Đã đặt máy này làm máy chấm công."; loadDevices();
+};
+$("pinChange").onclick = async () => {
+  const v = $("newPin").value.trim();
+  if (!/^\d{6}$/.test(v)) return ($("pMsg").textContent = "PIN phải đủ 6 chữ số.");
+  const j = await admin("admin.changePin", { newPin: v });
+  if (j.ok) { mpin = v; $("newPin").value = ""; $("pMsg").textContent = "Đã đổi PIN quản lý."; } else $("pMsg").textContent = "Không đổi được.";
+};
+
+/* Điều hướng */
+function route() {
+  if (location.hash === "#quan-ly") { if (mpin) { show("vAdmin"); } else { show("vLogin"); $("mpin").focus(); } return; }
+  loadKiosk();
+}
+window.addEventListener("hashchange", route);
+route();
+}
+</script>
+</body>
+</html>
